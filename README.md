@@ -13,11 +13,12 @@ Reveal CSS animations as you scroll down a page.
 - Add a class to an element, and it animates when it comes into view.
 - No dependencies. The animations are included.
 - Picks up elements added to the page later.
-- Respects reduced motion, and keeps your content visible without JavaScript.
+- Works with keyboards and screen readers, and respects reduced motion.
+- About 2 KB of JavaScript, compressed. React and Vue helpers are included.
 
 ## Install
 
-Version 2 is in beta:
+Version 2 is in beta. Coming from version 1? See [how to upgrade](MIGRATING.md).
 
 ```bash
 npm install wowjs@beta
@@ -74,7 +75,7 @@ import 'wowjs/css/base.css';
 import 'wowjs/css/fade.css'; // or slide, zoom, bounce, turn, attention
 ```
 
-Any other CSS animation works too. For [animate.css](https://animate.style/) 4:
+Any other CSS animation works too, with `base.css`. For [animate.css](https://animate.style/) 4:
 
 ```javascript
 new WOW({ animateClass: 'animate__animated' }).init();
@@ -90,7 +91,7 @@ new WOW({ animateClass: 'animate__animated' }).init();
 | --- | --- | --- |
 | `data-wow-duration` | How long the animation takes | `2s` |
 | `data-wow-delay` | Time to wait before it starts | `0.5s` |
-| `data-wow-offset` | Distance in pixels from the bottom of the window before it starts | `100` |
+| `data-wow-offset` | Distance from the bottom of the window before it starts, in pixels or percent | `100` or `20%` |
 | `data-wow-iteration` | How often it plays. Endless animations pause while they are off screen | `3` or `infinite` |
 
 ```html
@@ -116,35 +117,71 @@ An `overflow: hidden` parent counts as the scrolling element. Use
 
 ## React, Vue and others
 
-Start WOW.js once, where your app starts. It finds the elements your components
-add later, so there is nothing to do in the components themselves:
+### React
+
+Call `useWow()` once, in your root component. It finds the elements your other
+components add later:
 
 ```jsx
-import { createRoot } from 'react-dom/client';
-import WOW from 'wowjs';
+import { useWow } from 'wowjs/react';
 import 'wowjs/wow.css';
 
-new WOW().init();
-createRoot(document.getElementById('root')).render(<App />);
-```
+function App() {
+  useWow({ offset: 100 }); // the options are optional
+  return <Card title="Hello" />;
+}
 
-```jsx
 const Card = ({ title }) => <article className="wow fadeInUp">{title}</article>;
 ```
 
-In Vue, do the same before `createApp(App).mount('#app')`. See the full
-[React](examples/react.html) and [Vue](examples/vue.html) examples, live
-[here](https://dellacmatt.github.io/WOW/examples/react.html) and
-[here](https://dellacmatt.github.io/WOW/examples/vue.html).
+### Vue
 
-With server-side rendering, start it in code that only runs in the browser, such
-as an effect in your root layout. Clean up with `destroy()`:
+The plugin starts WOW.js with your app, and adds the `v-wow` directive:
 
-```jsx
-useEffect(() => {
-  const wow = new WOW().init();
-  return () => wow.destroy();
-}, []);
+```javascript
+import { WowPlugin } from 'wowjs/vue';
+import 'wowjs/wow.css';
+
+createApp(App).use(WowPlugin, { offset: 100 }).mount('#app');
+```
+
+```html
+<article v-wow="'fadeInUp'">Hello</article>
+<article v-wow="{ animation: 'zoomIn', delay: '0.5s' }">World</article>
+```
+
+The object takes `animation`, `duration`, `delay`, `offset`, `iteration` and `scrub`.
+
+Both work with server-side rendering. See them live in
+[React](https://dellacmatt.github.io/WOW/examples/react.html) and
+[Vue](https://dellacmatt.github.io/WOW/examples/vue.html), with the source in
+[`examples/`](examples).
+
+### Anything else
+
+Start WOW.js once, in code that runs in the browser, and clean up with `destroy()`:
+
+```javascript
+const wow = new WOW().init();
+// when your app goes away:
+wow.destroy();
+```
+
+## Accessibility
+
+- Elements that are not revealed yet can still be reached with a keyboard or a
+  screen reader. They are revealed when something inside of them gets the focus.
+- Animations are skipped for people who prefer reduced motion.
+- Everything is visible without JavaScript, and in print.
+- If the script does not load, the stylesheet shows everything after 4 seconds.
+  Change that with the `--wow-failsafe` property.
+
+## TypeScript
+
+The types are included, also for the event that is dispatched on each element:
+
+```typescript
+element.addEventListener('wow', (event) => console.log(event.target));
 ```
 
 ## Options
@@ -155,9 +192,9 @@ new WOW({ offset: 100, mobile: false }).init();
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `boxClass` | `'wow'` | Class of the elements to reveal. `wow.css` only hides `.wow`, so hide your own class yourself |
+| `boxClass` | `'wow'` | Class of the elements to reveal. `wow.css` only hides `.wow`, so [hide your own class](MIGRATING.md#remove-your-own-visibility-hidden) yourself |
 | `animateClass` | `'animated'` | Class that starts the animation |
-| `offset` | `0` | Default distance in pixels from the bottom of the window |
+| `offset` | `0` | Default distance from the bottom of the window, in pixels or such as `'20%'` |
 | `mobile` | `true` | Animate on mobile devices. When `false`, elements are shown right away |
 | `live` | `true` | Watch for elements added to the page later |
 | `callback` | `null` | Function called with each element when it is revealed |
@@ -181,26 +218,8 @@ Chrome 120, Firefox 120, Safari 17 and later. For older browsers, use
 
 ## Contribute
 
-The source is in `src/`. Do not edit the files in `dist/` by hand.
-
-```bash
-npm install
-npx playwright install   # the browsers for the tests
-npm test                 # build, then test in Chrome, Firefox and Safari
-npm run dev              # rebuild on every change
-```
-
-Open `index.html` to try your changes. Please add a test for each fix, and report
-bugs in the [issues](https://github.com/dellacmatt/WOW/issues). Changes are listed
-in the [changelog](CHANGELOG.md).
-
-Contributions are accepted under the same license as the project.
-
-## Release
-
-Set the version in `package.json`, then create a GitHub release with the same
-version as its tag, such as `v2.0.0-beta.1`. It is published to npm after the
-tests pass, as `beta` when it is marked as a pre-release.
+See [how to contribute](CONTRIBUTING.md), what is in the [changelog](CHANGELOG.md),
+and how to [report a security problem](SECURITY.md).
 
 ## License
 

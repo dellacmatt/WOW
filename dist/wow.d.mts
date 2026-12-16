@@ -3,8 +3,8 @@ export interface WOWOptions {
   boxClass?: string;
   /** Class, or classes, that start the animation. Default: `'animated'` */
   animateClass?: string;
-  /** Distance in pixels from the bottom of the window. Default: `0` */
-  offset?: number;
+  /** Distance from the bottom of the window, in pixels or such as `'20%'`. Default: `0` */
+  offset?: number | string;
   /** Animate on mobile devices. Default: `true` */
   mobile?: boolean;
   /** Watch for elements added to the page later. Default: `true` */
@@ -30,6 +30,13 @@ export declare class WOW {
   sync(): void;
   /** Show an element and play its animation, again if it was shown before. */
   show<T extends HTMLElement | SVGElement>(box: T): T;
+}
+
+declare global {
+  interface ElementEventMap {
+    /** Dispatched on an element when WOW.js reveals it. Named after `boxClass`. */
+    wow: CustomEvent<null>;
+  }
 }
 
 export default WOW;

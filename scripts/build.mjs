@@ -14,6 +14,14 @@ const shared = {
 const builds = [
   { entryPoints: ['src/wow.js'], outfile: 'dist/wow.mjs', format: 'esm' },
   { entryPoints: ['src/wow.js'], outfile: 'dist/wow.cjs', format: 'cjs' },
+  ...['react', 'vue'].flatMap((name) => [['mjs', 'esm'], ['cjs', 'cjs']].map(([extension, format]) => ({
+    entryPoints: [`src/${name}.js`],
+    outfile: `dist/${name}.${extension}`,
+    format,
+    packages: 'external',
+    // Next.js and others only run hooks in files that start with this.
+    ...(name === 'react' && { banner: { js: `'use client';\n${banner}` } }),
+  }))),
   { entryPoints: ['src/browser.js'], outfile: 'dist/wow.js', format: 'iife' },
   { entryPoints: ['src/browser.js'], outfile: 'dist/wow.min.js', format: 'iife', minify: true },
   { entryPoints: ['src/wow.css'], outfile: 'dist/wow.css' },
@@ -24,8 +32,10 @@ const builds = [
 await rm('dist', { recursive: true, force: true });
 const contexts = await Promise.all(builds.map((build) => context({ ...shared, ...build })));
 await Promise.all(contexts.map((ctx) => ctx.rebuild()));
-await copyFile('src/wow.d.ts', 'dist/wow.d.mts');
-await copyFile('src/wow.d.ts', 'dist/wow.d.cts');
+for (const name of ['wow', 'react', 'vue']) {
+  await copyFile(`src/${name}.d.ts`, `dist/${name}.d.mts`);
+  await copyFile(`src/${name}.d.ts`, `dist/${name}.d.cts`);
+}
 
 if (process.argv.includes('--watch')) {
   await Promise.all(contexts.map((ctx) => ctx.watch()));

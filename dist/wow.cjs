@@ -38,17 +38,27 @@ var TIMING_ATTRIBUTES = {
   "data-wow-delay": "animationDelay",
   "data-wow-iteration": "animationIterationCount"
 };
-var inlineNames = /* @__PURE__ */ new WeakMap();
+var STATE = "data-wow-state";
+var originalStyles = /* @__PURE__ */ new WeakMap();
 function holdAnimation(box) {
-  if (!inlineNames.has(box) || box.style.animationName !== "none") {
-    inlineNames.set(box, box.style.animationName);
+  const { animationName, opacity } = box.style;
+  if (!originalStyles.has(box) || animationName !== "none") {
+    originalStyles.set(box, { animationName, opacity });
   }
   box.style.animationName = "none";
 }
-function releaseAnimation(box) {
-  if (inlineNames.has(box)) {
-    box.style.animationName = inlineNames.get(box);
-  }
+function hide(box) {
+  holdAnimation(box);
+  box.style.opacity = 0;
+  box.setAttribute(STATE, "waiting");
+}
+function unhide(box) {
+  Object.assign(box.style, originalStyles.get(box), { visibility: "visible" });
+  originalStyles.delete(box);
+  box.setAttribute(STATE, "shown");
+}
+function isTooLate(box) {
+  return box.getAnimations().some(({ animationName, playState }) => animationName === "wow-failsafe" && playState === "finished");
 }
 function isMobile() {
   return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
@@ -64,12 +74,20 @@ var WOW = class {
   #mutationObserver = null;
   #pauseObserver = null;
   #endless = /* @__PURE__ */ new WeakMap();
-  // the endless boxes of each parent
+  // the endless boxes to update for each watched element
+  #onScreen = /* @__PURE__ */ new WeakSet();
   #tracked = /* @__PURE__ */ new WeakSet();
   #shown = /* @__PURE__ */ new WeakSet();
   #running = false;
   #containerSeen = false;
   #onReady = () => this.start();
+  #onFocus = ({ target }) => {
+    for (let box = target; box; box = box.parentElement) {
+      if (this.#tracked.has(box) && !this.#shown.has(box)) {
+        this.show(box);
+      }
+    }
+  };
   constructor(options = {}) {
     this.config = { ...DEFAULTS };
     for (const [name, value] of Object.entries(options)) {
@@ -93,6 +111,7 @@ var WOW = class {
       return;
     }
     this.#running = true;
+    document.addEventListener("focusin", this.#onFocus);
     if (this.config.live && !this.#mutationObserver) {
       this.#mutationObserver = new MutationObserver((records) => this.#onMutation(records));
       this.#mutationObserver.observe(document.body, { childList: true, subtree: true });
@@ -117,6 +136,7 @@ var WOW = class {
    */
   destroy() {
     this.stop();
+    document.removeEventListener("focusin", this.#onFocus);
     this.#mutationObserver?.disconnect();
     this.#mutationObserver = null;
     this.#pauseObserver?.disconnect();
@@ -125,8 +145,7 @@ var WOW = class {
       box.style.animationPlayState = "";
       if (this.#tracked.has(box) && !this.#shown.has(box)) {
         this.#shown.add(box);
-        box.style.visibility = "visible";
-        releaseAnimation(box);
+        unhide(box);
       }
     }
   }
@@ -183,26 +202,24 @@ var WOW = class {
     if (this.#running && !this.#disabled()) {
       this.#watchContainer();
     }
-    for (const box of this.#find(parent)) {
-      if (this.#shown.has(box)) {
-        continue;
-      }
-      if (isScrubbed(box)) {
+    const boxes = [...this.#find(parent)].filter((box) => !this.#shown.has(box));
+    const tooLate = new Set(boxes.filter(isTooLate));
+    for (const box of boxes) {
+      if (isScrubbed(box) || tooLate.has(box)) {
         this.#shown.add(box);
-        box.style.visibility = "visible";
+        unhide(box);
         continue;
       }
       if (!this.#running || this.#disabled()) {
         if (!this.#tracked.has(box)) {
           this.#shown.add(box);
-          box.style.visibility = "visible";
+          unhide(box);
         }
         continue;
       }
       if (!this.#tracked.has(box)) {
         this.#tracked.add(box);
-        box.style.visibility = "hidden";
-        holdAnimation(box);
+        hide(box);
         for (const [attribute, property] of Object.entries(TIMING_ATTRIBUTES)) {
           const value = box.getAttribute(attribute);
           if (value) {
@@ -216,22 +233,25 @@ var WOW = class {
     }
   }
   #watch(box) {
-    const offset = parseFloat(box.getAttribute("data-wow-offset") ?? this.config.offset) || 0;
+    const offset = box.getAttribute("data-wow-offset") ?? this.config.offset;
+    const margin = -(parseFloat(offset) || 0) + (/%\s*$/.test(offset) ? "%" : "px");
     const container = this.#container();
     const root = container?.contains(box) ? container : null;
-    const key = `${offset} ${root ? "container" : "window"}`;
+    const key = `${margin} ${root ? "container" : "window"}`;
     let observer = this.#boxObservers.get(key);
     if (!observer) {
       observer = new IntersectionObserver((entries) => {
         for (const { target, isIntersecting } of entries) {
           if (isIntersecting) {
             observer.unobserve(target);
-            this.show(target);
+            if (!this.#shown.has(target)) {
+              this.show(target);
+            }
           }
         }
       }, {
         root,
-        rootMargin: `0px 0px ${-offset}px 0px`
+        rootMargin: `0px 0px ${margin} 0px`
       });
       this.#boxObservers.set(key, observer);
     }
@@ -243,21 +263,25 @@ var WOW = class {
     while (parent && !parent.getClientRects().length) {
       parent = parent.parentElement;
     }
-    if (!parent) {
-      return;
-    }
     this.#pauseObserver ??= new IntersectionObserver((entries) => {
       for (const { target, isIntersecting } of entries) {
-        for (const endless of this.#endless.get(target)) {
-          endless.style.animationPlayState = isIntersecting ? "" : "paused";
-        }
+        this.#onScreen[isIntersecting ? "add" : "delete"](target);
+      }
+      for (const { target } of entries) {
+        this.#endless.get(target).forEach((update2) => update2());
       }
     });
-    if (!this.#endless.has(parent)) {
-      this.#endless.set(parent, /* @__PURE__ */ new Set());
+    const watched = parent ? [box, parent] : [box];
+    const update = () => {
+      box.style.animationPlayState = watched.some((element) => this.#onScreen.has(element)) ? "" : "paused";
+    };
+    for (const element of watched) {
+      if (!this.#endless.has(element)) {
+        this.#endless.set(element, /* @__PURE__ */ new Map());
+      }
+      this.#endless.get(element).set(box, update);
+      this.#pauseObserver.observe(element);
     }
-    this.#endless.get(parent).add(box);
-    this.#pauseObserver.observe(parent);
   }
   /** Show an element and play its animation, again if it was shown before. */
   show(box) {
@@ -267,8 +291,7 @@ var WOW = class {
       box.getBoundingClientRect();
     }
     this.#shown.add(box);
-    box.style.visibility = "visible";
-    releaseAnimation(box);
+    unhide(box);
     box.classList.add(...classes);
     const onEnd = (event) => {
       if (event.target === box) {

@@ -1,0 +1,123 @@
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { expect, test } from '@playwright/test';
+import { build } from 'esbuild';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const GAP = 'div', TALL = { style: { height: '3000px' } };
+
+/** Bundle some code with the published files, and run it in an empty page. */
+async function run(page, contents) {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => ['error', 'warning'].includes(message.type()) && errors.push(message.text()));
+  const { outputFiles } = await build({
+    stdin: { contents: `const GAP = '${GAP}', TALL = ${JSON.stringify(TALL)};${contents}`, resolveDir: root },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    define: {
+      'process.env.NODE_ENV': '"development"',
+      __VUE_OPTIONS_API__: 'true',
+      __VUE_PROD_DEVTOOLS__: 'false',
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
+    },
+  });
+  await page.setContent('<!doctype html><div id="app"></div>');
+  await page.addStyleTag({ path: `${root}dist/wow.css` });
+  await page.addScriptTag({ content: outputFiles[0].text });
+  return errors;
+}
+
+const scrollTo = (page, selector) => page.locator(selector).evaluate((element) => element.scrollIntoView());
+
+test('useWow() runs while the component is mounted, also in strict mode', async ({ page }) => {
+  const errors = await run(page, `
+    import { createElement as h, StrictMode } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { useWow } from 'wowjs/react';
+    window.revealed = [];
+    function App() {
+      useWow({ callback: (box) => window.revealed.push(box.id) });
+      return [
+        h('p', { key: 1, id: 'a', className: 'wow fadeIn' }, 'A'), h(GAP, { key: 2, ...TALL }),
+        h('p', { key: 3, id: 'b', className: 'wow fadeIn' }, 'B'), h(GAP, { key: 4, ...TALL }),
+      ];
+    }
+    const root = createRoot(document.getElementById('app'));
+    root.render(h(StrictMode, null, h(App)));
+    window.unmount = () => root.unmount();
+  `);
+  await expect.poll(() => page.evaluate(() => window.revealed)).toEqual(['a']);
+  await expect(page.locator('#b')).toHaveCSS('opacity', '0');
+  await scrollTo(page, '#b');
+  await expect.poll(() => page.evaluate(() => window.revealed)).toEqual(['a', 'b']);
+
+  await page.evaluate(() => {
+    window.unmount();
+    document.body.insertAdjacentHTML('afterbegin', '<p id="late" class="wow fadeIn">Late</p>');
+    scrollTo(0, 0);
+  });
+  await page.waitForTimeout(150);
+  expect(await page.evaluate(() => window.revealed)).toEqual(['a', 'b']);
+  expect(errors.filter((text) => !text.includes('React DevTools'))).toEqual([]);
+});
+
+test('v-wow sets the animation, and survives a changing class', async ({ page }) => {
+  const errors = await run(page, `
+    import { createApp, h, ref, resolveDirective, withDirectives } from 'vue';
+    import { WowPlugin } from 'wowjs/vue';
+    const active = ref(false);
+    const value = ref({ animation: 'zoomIn', delay: '10ms', offset: '10%', iteration: 1 });
+    window.change = () => { active.value = true; value.value = 'fadeInUp'; };
+    const app = createApp({
+      render() {
+        const wow = resolveDirective('wow');
+        return [
+          withDirectives(h('p', { id: 'a', class: { active: active.value } }, 'A'), [[wow, value.value]]),
+          h(GAP, TALL),
+          withDirectives(h('p', { id: 'b' }, 'B'), [[wow]]),
+        ];
+      },
+    });
+    app.use(WowPlugin, { offset: 5 }).mount('#app');
+    window.unmount = () => app.unmount();
+  `);
+  const a = page.locator('#a');
+  await expect(a).toHaveAttribute('data-wow-state', 'shown');
+  await expect(a).toHaveAttribute('data-wow-offset', '10%');
+  await expect(a).toHaveClass('wow zoomIn');
+  await page.evaluate(() => window.change());
+  await expect(a).toHaveClass('active wow fadeInUp');
+  await expect(a).not.toHaveAttribute('data-wow-offset');
+  await expect(a).toHaveCSS('opacity', '1');
+
+  await expect(page.locator('#b')).toHaveCSS('opacity', '0');
+  await scrollTo(page, '#b');
+  await expect(page.locator('#b')).toHaveAttribute('data-wow-state', 'shown');
+  await page.evaluate(() => window.unmount());
+  expect(errors).toEqual([]);
+});
+
+test('both work on a server', async () => {
+  const { createElement } = await import('react');
+  const { renderToString } = await import('react-dom/server');
+  const { useWow } = await import('wowjs/react');
+  function App() {
+    useWow();
+    return createElement('p', { className: 'wow fadeIn' });
+  }
+  expect(renderToString(createElement(App))).toBe('<p class="wow fadeIn"></p>');
+
+  const vue = await import('vue');
+  const server = await import('vue/server-renderer');
+  const { WowPlugin } = await import('wowjs/vue');
+  const app = vue.createSSRApp({
+    render: () => vue.withDirectives(vue.h('p', { class: 'card' }), [[vue.resolveDirective('wow'), { animation: 'zoomIn', scrub: true }]]),
+  }).use(WowPlugin);
+  expect(await server.renderToString(app)).toBe('<p class="card wow zoomIn" data-wow-scrub></p>');
+
+  const require = createRequire(import.meta.url);
+  expect(typeof require('wowjs/react').useWow).toBe('function');
+  expect(typeof require('wowjs/vue').WowPlugin.install).toBe('function');
+});

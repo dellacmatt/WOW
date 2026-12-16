@@ -21,7 +21,7 @@ body {
 }
 
 @media (scripting: enabled) {
-  .feed-wow { visibility: hidden; }
+  .feed-wow:not([data-wow-state]) { opacity: 0; }
 }
 
 /* Rotate and scale SVG groups around themselves. */

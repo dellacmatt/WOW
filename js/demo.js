@@ -115,7 +115,7 @@ function addTiles(total) {
 function ripple(center) {
   const from = center.getBoundingClientRect();
   for (const tile of mosaic.children) {
-    if (tile.style.visibility === 'visible') {
+    if (tile.dataset.wowState === 'shown') {
       const to = tile.getBoundingClientRect();
       const distance = Math.hypot(to.left - from.left, to.top - from.top) / from.width;
       tile.style.animationDelay = `${distance * 0.08}s`;
@@ -150,8 +150,8 @@ function play() {
   if (!duration.disabled && duration.value !== '1') box.dataset.wowDuration = `${duration.value}s`;
   if (!delay.disabled && delay.value !== '0') box.dataset.wowDelay = `${delay.value}s`;
   if (!iteration.disabled && iteration.value !== '1') box.dataset.wowIteration = iteration.value;
-  if (!distance.disabled && distance.value !== '48') box.style.cssText = `--wow-distance: ${distance.value}px`;
   if (scrub.checked) box.dataset.wowScrub = '';
+  if (!distance.disabled && distance.value !== '48') box.style.cssText = `--wow-distance: ${distance.value}px`;
   byId('snippet').textContent = box.outerHTML.replace('data-wow-scrub=""', 'data-wow-scrub');
 
   box.classList.add('play-box');
@@ -207,7 +207,7 @@ let presses = 0;
 byId('panic').addEventListener('click', () => {
   byId('panic').textContent = WARNINGS[++presses % WARNINGS.length];
   const targets = all('.word, .footer-line .word > span, main p, pre, button, .tile, .slabs i, .dominoes i, .feed-row, .play-box, .footer-links p, .counter')
-    .filter((element) => getComputedStyle(element).visibility === 'visible');
+    .filter((element) => element.dataset.wowState !== 'waiting');
   for (const element of targets) {
     if (element.hasAttribute('data-wow-scrub')) continue;
     element.style.animationDelay = `${Math.random() * 0.4}s`;

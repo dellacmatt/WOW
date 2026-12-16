@@ -10,7 +10,8 @@
   <script type="importmap">
     { "imports": {
       "vue": "https://unpkg.com/vue@3/dist/vue.esm-browser.prod.js",
-      "wowjs": "../dist/wow.mjs"
+      "wowjs": "../dist/wow.mjs",
+      "wowjs/vue": "../dist/vue.mjs"
     } }
   </script>
 </head>
@@ -18,7 +19,7 @@
   <div id="app"></div>
   <script type="module">
     import { createApp, ref } from 'vue';
-    import WOW from 'wowjs';
+    import { WowPlugin } from 'wowjs/vue';
 
     const App = {
       setup() {
@@ -27,15 +28,14 @@
       template: `
         <main>
           <h1>WOW.js with Vue</h1>
-          <article v-for="number in count" :key="number" class="card wow fadeInUp">Card {{ number }}</article>
+          <article v-for="number in count" :key="number" class="card" v-wow="'fadeInUp'">Card {{ number }}</article>
           <button @click="count += 6">Add cards</button>
         </main>
       `,
     };
 
-    // Once for the whole app. Elements rendered later are found automatically.
-    new WOW().init();
-    createApp(App).mount('#app');
+    // The plugin finds elements rendered later automatically.
+    createApp(App).use(WowPlugin).mount('#app');
   </script>
 </body>
 </html>

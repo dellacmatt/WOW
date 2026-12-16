@@ -14,11 +14,18 @@
 - `destroy()` stops an instance for good and releases everything it holds.
 - Endless animations pause while they are off screen.
 - Separate stylesheets for each group of animations, in `wowjs/css/`.
-- React and Vue examples.
+- `useWow()` for React in `wowjs/react`, and a plugin with a `v-wow` directive for Vue
+  in `wowjs/vue`.
+- Offsets in percent of the window, such as `data-wow-offset="20%"`.
+- Types for the `wow` event.
+- The stylesheet shows everything when the script does not load in time, and in print.
+- `data-wow-state` tells whether an element is `waiting` or `shown`.
 - `sync()` looks for new elements when the `live` option is off.
 
 ### Changed
 
+- Waiting elements are hidden with `opacity` instead of `visibility`, so keyboards and
+  screen readers can reach them. They are revealed when they get the focus.
 - Elements are watched with `IntersectionObserver`, instead of checking their
   position 20 times per second.
 - The source is JavaScript instead of CoffeeScript.
@@ -42,5 +49,5 @@
 
 ### Upgrading from 1.x
 
-Replace the animate.css stylesheet with `wow.css`. The class names are the same.
-To keep animate.css 3, leave it in place and add `.wow { visibility: hidden; }`.
+Replace the animate.css stylesheet with `wow.css`. The class names are the same. See
+[how to upgrade](MIGRATING.md) for examples, also with animate.css 4.

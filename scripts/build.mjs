@@ -1,5 +1,5 @@
 // Builds dist/ from src/. Run with --watch to rebuild on every change.
-import { copyFile, readFile, rm } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { context } from 'esbuild';
 
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
@@ -36,6 +36,17 @@ for (const name of ['wow', 'react', 'vue']) {
   await copyFile(`src/${name}.d.ts`, `dist/${name}.d.mts`);
   await copyFile(`src/${name}.d.ts`, `dist/${name}.d.cts`);
 }
+
+// The agent skill is the AI guide, with a description of when to use it.
+const guide = await readFile('llms.txt', 'utf8');
+await mkdir('skills/wowjs', { recursive: true });
+await writeFile('skills/wowjs/SKILL.md', `---
+name: wowjs
+description: Add scroll animations to a web page with WOW.js 2 (npm package wowjs). Use when the user wants elements to fade, slide, zoom or otherwise animate into view on scroll, follow the scroll position, or when a project already uses WOW.js or wowjs.
+license: MIT
+---
+
+${guide}`);
 
 if (process.argv.includes('--watch')) {
   await Promise.all(contexts.map((ctx) => ctx.watch()));

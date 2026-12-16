@@ -67,7 +67,9 @@
     "./css/*": "./dist/css/*"
   },
   "files": [
-    "dist"
+    "dist",
+    "llms.txt",
+    "RECIPES.md"
   ],
   "sideEffects": [
     "*.css",

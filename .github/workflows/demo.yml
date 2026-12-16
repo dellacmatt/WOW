@@ -4,7 +4,7 @@ name: Publish demo
 on:
   push:
     branches: [main]
-    paths: [index.html, 'css/**', 'js/**', 'dist/**', 'examples/**', .github/workflows/demo.yml]
+    paths: [index.html, llms.txt, 'css/**', 'js/**', 'dist/**', 'examples/**', .github/workflows/demo.yml]
   workflow_dispatch:
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
       - name: Publish
         run: |
           rm -rf site/css site/js site/dist site/examples
-          cp -R index.html css js dist examples site/
+          cp -R index.html llms.txt css js dist examples site/
           cd site
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

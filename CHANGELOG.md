@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The npm package includes a guide for AI assistants (`llms.txt`) and the recipes.
+
 ## 2.0.1 (2026-12-16)
 
 The code is the same as in 2.0.0. This is the first version that is published from GitHub

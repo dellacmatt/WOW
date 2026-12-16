@@ -1,0 +1,14 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "WOW.js",
+  "description": "Reveals elements with CSS animations as you scroll. Version 2 has no dependencies, includes its animations, and has helpers for React and Vue. The npm package is wowjs.",
+  "excludeFolders": ["assets", "css", "dist", "js", "skills", "test"],
+  "excludeFiles": ["CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md"],
+  "rules": [
+    "Install the npm package wowjs. The package wow.js is not this project",
+    "Import wowjs/wow.css and do not add animate.css, because the animations are included",
+    "Do not write .wow { visibility: hidden; }, the stylesheet hides elements accessibly",
+    "Call new WOW().init() once per page, or useWow() once in the root component of a React app",
+    "Give each element the class wow and exactly one animation, such as fadeInUp"
+  ]
+}

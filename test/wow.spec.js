@@ -121,6 +121,21 @@ test.describe('animation', () => {
     expect(type).toBe('box');
   });
 
+  test('plays again with show()', async ({ page }) => {
+    await setup(page, `<div id="a" class="wow fadeIn" ${BOX} data-wow-duration="50ms"></div>`);
+    await expect(page.locator('#a')).toHaveClass('wow fadeIn');
+    const plays = await page.evaluate(() => new Promise((resolve) => {
+      const box = document.querySelector('#a');
+      const started = [];
+      box.addEventListener('animationstart', () => started.push('start'));
+      box.addEventListener('animationend', () => resolve(started.length));
+      setTimeout(() => resolve('never ended'), 2000);
+      window.wow.show(box);
+    }));
+    expect(plays).toBe(1);
+    await expect(page.locator('#a')).toHaveClass('wow fadeIn');
+  });
+
   test('works with other animation libraries', async ({ page }) => {
     await setup(page, `
       <style>
@@ -164,6 +179,33 @@ test.describe('data-wow-scrub', () => {
     await expect.poll(() => opacity(page)).toBe(1);
     await expect(page.locator('#a')).toHaveCSS('visibility', 'visible');
   });
+});
+
+test('pauses endless animations while they are off screen', async ({ page }) => {
+  await setup(page, `
+    <div style="overflow: hidden"><div id="a" class="wow slideInLeft" ${BOX} data-wow-iteration="infinite"></div></div>
+    <div><div id="b" class="wow fadeIn" ${BOX} data-wow-duration="60s"></div></div>${GAP}<div id="end"></div>`);
+  const a = page.locator('#a');
+  await settle(page);
+  await expect(a).toHaveCSS('animation-play-state', 'running'); // even while it moved itself out of view
+  await scrollTo(page, '#end');
+  await expect(a).toHaveCSS('animation-play-state', 'paused');
+  await expect(page.locator('#b')).toHaveCSS('animation-play-state', 'running');
+  await scrollTo(page, '#a');
+  await expect(a).toHaveCSS('animation-play-state', 'running');
+  await scrollTo(page, '#end');
+  await expect(a).toHaveCSS('animation-play-state', 'paused');
+  await page.evaluate(() => window.wow.destroy());
+  await expect(a).toHaveCSS('animation-play-state', 'running');
+});
+
+test('the separate stylesheets add up to the full one', async () => {
+  const keyframes = (css) => [...css.matchAll(/@keyframes ([\w-]+)/g)].map((match) => match[1]).sort();
+  const names = ['base', 'fade', 'slide', 'zoom', 'bounce', 'turn', 'attention'];
+  const parts = await Promise.all(names.map((name) => readFile(path(`dist/css/${name}.css`), 'utf8')));
+  const full = keyframes(await readFile(path('dist/wow.css'), 'utf8'));
+  expect(full.length).toBeGreaterThan(20);
+  expect(keyframes(parts.join('\n'))).toEqual(full);
 });
 
 test.describe('elements added later', () => {

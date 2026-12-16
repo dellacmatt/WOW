@@ -67,6 +67,13 @@ Change all of them at once with two custom properties:
 }
 ```
 
+To load less CSS, pick only the groups you use. `base.css` is always needed:
+
+```javascript
+import 'wowjs/css/base.css';
+import 'wowjs/css/fade.css'; // or slide, zoom, bounce, turn, attention
+```
+
 Any other CSS animation works too. For [animate.css](https://animate.style/) 4:
 
 ```javascript
@@ -84,7 +91,7 @@ new WOW({ animateClass: 'animate__animated' }).init();
 | `data-wow-duration` | How long the animation takes | `2s` |
 | `data-wow-delay` | Time to wait before it starts | `0.5s` |
 | `data-wow-offset` | Distance in pixels from the bottom of the window before it starts | `100` |
-| `data-wow-iteration` | How often it plays | `3` or `infinite` |
+| `data-wow-iteration` | How often it plays. Endless animations pause while they are off screen | `3` or `infinite` |
 
 ```html
 <section class="wow slideInLeft" data-wow-duration="2s" data-wow-delay="0.5s"></section>
@@ -163,6 +170,7 @@ new WOW({ offset: 100, mobile: false }).init();
 | `init()` | Starts once the page is ready |
 | `stop()` | Stops animating. Elements added afterwards are shown without an animation |
 | `start()` | Resumes after `stop()` |
+| `show(element)` | Shows an element and plays its animation, again if it was shown before |
 | `destroy()` | Stops for good and lets go of the page. Elements still waiting are shown without an animation |
 | `sync()` | Looks for new elements, when `live` is off |
 
@@ -203,4 +211,11 @@ tests pass, as `beta` when it is marked as a pre-release.
 Made by [Matt Dellac](https://dellac.io) ([@MattDellac](https://x.com/MattDellac)),
 with [Attila Oláh](https://github.com/attilaolah) and
 [many others](https://github.com/dellacmatt/WOW/graphs/contributors).
+Version 2 covers fixes first proposed by
+[Tejakshaya](https://github.com/dellacmatt/WOW/pull/387),
+[gurkantuna](https://github.com/dellacmatt/WOW/pull/354),
+[manuabhijit](https://github.com/dellacmatt/WOW/pull/331),
+[frankdannhauer](https://github.com/dellacmatt/WOW/pull/326),
+[cusspvz](https://github.com/dellacmatt/WOW/pull/249) and
+[mikelambert](https://github.com/dellacmatt/WOW/pull/236).
 Initiated and designed by [Vincent Le Moign](https://www.webalys.com/).

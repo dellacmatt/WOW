@@ -43,7 +43,8 @@
     },
     "./wow.css": "./dist/wow.css",
     "./dist/*": "./dist/*",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./css/*": "./dist/css/*"
   },
   "files": [
     "dist"

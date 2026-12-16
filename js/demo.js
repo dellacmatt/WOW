@@ -1,0 +1,230 @@
+const byId = (id) => document.getElementById(id);
+const all = (selector, parent = document) => [...parent.querySelectorAll(selector)];
+const random = (list) => list[Math.floor(Math.random() * list.length)];
+
+const COLORS = ['var(--yellow)', 'var(--coral)', 'var(--white)', 'var(--ink)'];
+const ENTRANCES = ['zoomIn', 'flipInY', 'rotateIn', 'bounceIn', 'flipInX', 'rollIn'];
+const ATTENTION = ['bounce', 'rubberBand', 'shake', 'swing', 'tada', 'wobble', 'jello', 'heartBeat'];
+
+/* The callback runs each time something is revealed. */
+let revealed = 0;
+const count = () => { byId('counter').querySelector('b').textContent = ++revealed; };
+const wow = new WOW({ callback: count });
+
+/** Play an attention animation on an element that is already there. */
+function poke(element, name = random(ATTENTION)) {
+  element.classList.remove(...ATTENTION);
+  element.classList.add(name);
+  wow.show(element);
+  element.addEventListener('animationend', () => element.classList.remove(name), { once: true });
+}
+
+/** Wrap each part of a text in its own element, so that it can be animated. */
+function split(element, separator, className, animation) {
+  const text = element.textContent;
+  const copy = document.createElement('span');
+  copy.setAttribute('aria-hidden', 'true');
+  text.split(separator).forEach((part, i) => {
+    if (!part.trim()) {
+      copy.append(part);
+      return;
+    }
+    const span = document.createElement('span');
+    span.className = `${className} wow ${animation(i)}`;
+    span.dataset.wowDelay = `${i * 0.05}s`;
+    span.textContent = part;
+    copy.append(span);
+  });
+  const readable = document.createElement('span');
+  readable.className = 'sr-only';
+  readable.textContent = text;
+  element.replaceChildren(readable, copy);
+}
+
+all('h2').forEach((heading, i) => {
+  split(heading, /(\s+)/, 'word', () => ['bounceInUp', 'flipInX', 'jackInTheBox', 'zoomInDown'][i % 4]);
+});
+
+// Words stay together, letters move on their own.
+const goodbye = byId('goodbye');
+split(goodbye, /(\s+)/, 'word', () => 'bounceInDown');
+all('.word', goodbye).forEach((word) => {
+  word.replaceChildren(...[...word.textContent].map((letter) => {
+    const span = document.createElement('span');
+    span.textContent = letter;
+    span.addEventListener('pointerenter', () => poke(span));
+    return span;
+  }));
+});
+
+/* Confetti around the letters: left, top, size, depth, shape */
+[
+  [4, 14, 64, 30, 'dot'], [17, 10, 36, -20, 'wedge'], [33, 13, 52, 44, 'quarter'], [47, 8, 30, -34, 'dot'],
+  [58, 15, 44, 24, 'ring'], [71, 9, 58, -26, 'wedge'], [86, 16, 40, 38, 'dot'], [95, 34, 70, -18, 'quarter'],
+  [1, 42, 44, -40, 'ring'], [2, 66, 56, 26, 'wedge'], [38, 76, 42, -30, 'dot'], [47, 86, 64, 34, 'quarter'],
+  [58, 78, 34, -22, 'wedge'], [66, 90, 48, 28, 'ring'], [93, 62, 52, -36, 'dot'], [83, 74, 34, 46, 'quarter'],
+].forEach(([left, top, size, depth, shape], i) => {
+  const piece = document.createElement('div');
+  const from = `bounceIn${top < 30 ? 'Down' : top > 70 ? 'Up' : left < 50 ? 'Left' : 'Right'}`;
+  piece.style.cssText = `left: ${left}%; top: ${top}%; --size: clamp(16px, ${size / 13}vw, ${size}px);
+    --depth: ${depth}; --color: ${COLORS[i % COLORS.length]}; --pace: ${3 + (i % 5)}s`;
+  piece.className = shape;
+  piece.innerHTML = `<div class="wow ${from}" style="position: static" data-wow-delay="${0.4 + i * 0.05}s"><i></i></div>`;
+  byId('confetti').append(piece);
+});
+
+/* Eyes that follow the pointer */
+addEventListener('pointermove', ({ clientX, clientY }) => {
+  const hero = byId('hero');
+  hero.style.setProperty('--mx', (clientX / innerWidth - 0.5) * 2);
+  hero.style.setProperty('--my', (clientY / innerHeight - 0.5) * 2);
+  for (const pupil of all('.pupil')) {
+    const eye = pupil.parentNode.getBoundingClientRect();
+    const x = clientX - (eye.left + eye.width / 2);
+    const y = clientY - (eye.top + eye.height / 2);
+    const distance = Math.min(1, Math.hypot(x, y) / 300) * pupil.dataset.reach;
+    const angle = Math.atan2(y, x);
+    pupil.setAttribute('transform', `translate(${Math.cos(angle) * distance} ${Math.sin(angle) * distance})`);
+  }
+}, { passive: true });
+
+all('.letter').forEach((letter) => letter.addEventListener('click', () => poke(letter)));
+
+/* Dominoes */
+for (let i = 0; i < 22; i++) {
+  const domino = document.createElement('i');
+  domino.className = 'wow stand-up';
+  domino.dataset.wowDelay = `${(i * 0.08).toFixed(2)}s`;
+  domino.style.cssText = `--i: ${i}; --color: ${['var(--blue)', 'var(--coral)', 'var(--yellow)', 'var(--ink)'][i % 4]}`;
+  byId('dominoes').append(domino);
+}
+
+/* Mosaic: new tiles are picked up automatically */
+const mosaic = byId('mosaic');
+function addTiles(total) {
+  const start = mosaic.children.length;
+  for (let i = start; i < start + total; i++) {
+    const row = Math.floor(i / 8);
+    const tile = document.createElement('div');
+    tile.className = `tile tile--${(i * 7 + row * 3) % 10} wow ${ENTRANCES[(i * 5 + row) % ENTRANCES.length]}`;
+    tile.dataset.wowDelay = `${((i - start) % 8) * 0.07}s`;
+    mosaic.append(tile);
+  }
+}
+
+function ripple(center) {
+  const from = center.getBoundingClientRect();
+  for (const tile of mosaic.children) {
+    if (tile.style.visibility === 'visible') {
+      const to = tile.getBoundingClientRect();
+      const distance = Math.hypot(to.left - from.left, to.top - from.top) / from.width;
+      tile.style.animationDelay = `${distance * 0.08}s`;
+      wow.show(tile);
+    }
+  }
+}
+
+addTiles(32);
+byId('more').addEventListener('click', () => addTiles(16));
+byId('ripple').addEventListener('click', () => ripple(random([...mosaic.children])));
+mosaic.addEventListener('click', ({ target }) => {
+  if (target.matches('.tile')) {
+    ripple(target);
+  }
+});
+
+/* Playground: replace the element, so that WOW.js sees a new one */
+const form = byId('controls');
+const { animation, duration, delay, iteration, distance, scrub } = form.elements;
+const SHARED = { animation, duration, delay, iteration, distance };
+const UNITS = { duration: 's', delay: 's', iteration: '×', distance: 'px' };
+function play() {
+  for (const [name, unit] of Object.entries(UNITS)) {
+    form.elements[`${name}Text`].value = form.elements[name].value + unit;
+  }
+  duration.disabled = delay.disabled = iteration.disabled = scrub.checked;
+  distance.disabled = !/^fadeIn./.test(animation.value);
+
+  const box = document.createElement('div');
+  box.className = `wow ${animation.value}`;
+  if (!duration.disabled && duration.value !== '1') box.dataset.wowDuration = `${duration.value}s`;
+  if (!delay.disabled && delay.value !== '0') box.dataset.wowDelay = `${delay.value}s`;
+  if (!iteration.disabled && iteration.value !== '1') box.dataset.wowIteration = iteration.value;
+  if (!distance.disabled && distance.value !== '48') box.style.cssText = `--wow-distance: ${distance.value}px`;
+  if (scrub.checked) box.dataset.wowScrub = '';
+  byId('snippet').textContent = box.outerHTML.replace('data-wow-scrub=""', 'data-wow-scrub');
+
+  box.classList.add('play-box');
+  byId('stage').classList.toggle('stage--scrub', scrub.checked);
+  byId('stage').replaceChildren(box);
+}
+
+/* The settings travel in the address, such as ?animation=tada&duration=2 */
+function shareLink() {
+  const url = new URL(location.href);
+  url.search = '';
+  url.hash = 'playground';
+  for (const [name, field] of Object.entries(SHARED)) {
+    if (!field.disabled) url.searchParams.set(name, field.value);
+  }
+  if (scrub.checked) url.searchParams.set('scrub', '1');
+  return url.href;
+}
+
+const shared = new URLSearchParams(location.search);
+if ([...animation.options].some((option) => option.value === shared.get('animation'))) {
+  for (const [name, field] of Object.entries(SHARED)) {
+    if (shared.has(name)) field.value = shared.get(name);
+  }
+  scrub.checked = shared.has('scrub');
+}
+form.addEventListener('input', play);
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  play();
+});
+byId('surprise').addEventListener('click', () => {
+  animation.selectedIndex = Math.floor(Math.random() * animation.options.length);
+  duration.value = 0.4 + Math.random() * 1.6;
+  iteration.value = 1 + Math.floor(Math.random() * 3);
+  play();
+});
+play();
+
+/* Scroll container, with its own instance */
+const feed = byId('feed');
+for (let i = 0; i < 14; i++) {
+  const row = document.createElement('div');
+  row.className = `feed-row feed-wow ${['bounceInLeft', 'bounceInRight', 'flipInX', 'lightSpeedIn'][i % 4]}`;
+  row.textContent = i + 1;
+  feed.append(row);
+}
+new WOW({ boxClass: 'feed-wow', scrollContainer: feed, offset: 30, callback: count }).init();
+
+/* You were told not to press it */
+const WARNINGS = ['Do not press', 'I said no', 'Stop it', 'Why?!', 'Fine. Again.'];
+let presses = 0;
+byId('panic').addEventListener('click', () => {
+  byId('panic').textContent = WARNINGS[++presses % WARNINGS.length];
+  const targets = all('.word, .footer-line .word > span, main p, pre, button, .tile, .slabs i, .dominoes i, .feed-row, .play-box, .footer-links p, .counter')
+    .filter((element) => getComputedStyle(element).visibility === 'visible');
+  for (const element of targets) {
+    if (element.hasAttribute('data-wow-scrub')) continue;
+    element.style.animationDelay = `${Math.random() * 0.4}s`;
+    poke(element);
+  }
+});
+
+wow.init();
+
+/* Copy buttons */
+all('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
+  const label = button.dataset.label ??= button.textContent;
+  try {
+    await navigator.clipboard.writeText(button.dataset.copy === 'link' ? shareLink() : byId(button.dataset.copy).textContent);
+    button.textContent = 'Copied';
+  } catch {
+    button.textContent = 'Not available';
+  }
+  setTimeout(() => { button.textContent = label; }, 1500);
+}));

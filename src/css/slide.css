@@ -1,0 +1,13 @@
+/* Entrances: slide */
+@keyframes wow-slide {
+  from { transform: translate(var(--wow-x, 0), var(--wow-y, 0)); }
+}
+
+:where(.slideInUp, .slideInDown, .slideInLeft, .slideInRight) {
+  animation-name: wow-slide;
+  animation-timing-function: cubic-bezier(.2, .8, .2, 1);
+}
+:where(.slideInUp) { --wow-y: 100%; }
+:where(.slideInDown) { --wow-y: -100%; }
+:where(.slideInLeft) { --wow-x: -100%; }
+:where(.slideInRight) { --wow-x: 100%; }

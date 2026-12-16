@@ -18,6 +18,7 @@ const builds = [
   { entryPoints: ['src/browser.js'], outfile: 'dist/wow.min.js', format: 'iife', minify: true },
   { entryPoints: ['src/wow.css'], outfile: 'dist/wow.css' },
   { entryPoints: ['src/wow.css'], outfile: 'dist/wow.min.css', minify: true },
+  { entryPoints: ['src/css/*.css'], outdir: 'dist/css', minify: true },
 ];
 
 await rm('dist', { recursive: true, force: true });

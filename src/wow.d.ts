@@ -28,7 +28,7 @@ export declare class WOW {
   destroy(): void;
   /** Look for new elements. Only needed when `live` is off. */
   sync(): void;
-  /** Show an element and play its animation. */
+  /** Show an element and play its animation, again if it was shown before. */
   show<T extends HTMLElement | SVGElement>(box: T): T;
 }
 

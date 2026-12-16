@@ -1,5 +1,5 @@
 /*! WOW.js 2.0.0-beta.1 | MIT | https://github.com/dellacmatt/WOW */
-/* src/wow.css */
+/* src/css/base.css */
 @media (scripting: enabled) {
   :where(.wow) {
     visibility: hidden;
@@ -30,6 +30,8 @@
     }
   }
 }
+
+/* src/css/fade.css */
 @keyframes wow-fade {
   from {
     opacity: 0;
@@ -51,6 +53,17 @@
 :where(.fadeInRight) {
   --wow-x: var(--wow-distance, 48px);
 }
+@keyframes wow-blur {
+  from {
+    opacity: 0;
+    filter: blur(24px);
+  }
+}
+:where(.blurIn) {
+  animation-name: wow-blur;
+}
+
+/* src/css/slide.css */
 @keyframes wow-slide {
   from {
     transform: translate(var(--wow-x, 0), var(--wow-y, 0));
@@ -72,6 +85,8 @@
 :where(.slideInRight) {
   --wow-x: 100%;
 }
+
+/* src/css/zoom.css */
 @keyframes wow-zoom {
   from {
     opacity: 0;
@@ -97,6 +112,8 @@
 :where(.zoomInRight) {
   --wow-x: 100%;
 }
+
+/* src/css/bounce.css */
 @keyframes wow-bounce-in {
   0% {
     opacity: 0;
@@ -148,6 +165,8 @@
 :where(.bounceInRight) {
   --wow-dx: 1;
 }
+
+/* src/css/turn.css */
 @keyframes wow-flip-x {
   0% {
     opacity: 0;
@@ -221,12 +240,6 @@
     transform-origin: center bottom;
   }
 }
-@keyframes wow-blur {
-  from {
-    opacity: 0;
-    filter: blur(24px);
-  }
-}
 :where(.flipInX) {
   animation-name: wow-flip-x;
 }
@@ -246,9 +259,8 @@
 :where(.jackInTheBox) {
   animation-name: wow-jack;
 }
-:where(.blurIn) {
-  animation-name: wow-blur;
-}
+
+/* src/css/attention.css */
 @keyframes wow-bounce {
   0%, 20%, 53%, 80%, 100% {
     transform: none;
@@ -406,3 +418,5 @@
 :where(.heartBeat) {
   animation-name: wow-heart-beat;
 }
+
+/* src/wow.css */

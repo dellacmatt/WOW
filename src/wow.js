@@ -35,6 +35,8 @@ export class WOW {
   #boxObservers = new Map(); // one IntersectionObserver per offset and root
   #containerObserver = null;
   #mutationObserver = null;
+  #pauseObserver = null;
+  #endless = new WeakMap(); // the endless boxes of each parent
   #tracked = new WeakSet();
   #shown = new WeakSet();
   #running = false;
@@ -109,7 +111,10 @@ export class WOW {
     this.stop();
     this.#mutationObserver?.disconnect();
     this.#mutationObserver = null;
+    this.#pauseObserver?.disconnect();
+    this.#pauseObserver = null;
     for (const box of this.#find(document)) {
+      box.style.animationPlayState = '';
       if (this.#tracked.has(box) && !this.#shown.has(box)) {
         this.#shown.add(box);
         box.style.visibility = 'visible';
@@ -206,10 +211,38 @@ export class WOW {
     observer.observe(box);
   }
 
-  /** Show an element and play its animation. */
+  /** Pause an endless animation while it is off screen. */
+  #pauseOffScreen(box) {
+    // Watch the parent: the animation may move the box itself off screen.
+    let parent = box.parentElement;
+    while (parent && !parent.getClientRects().length) {
+      parent = parent.parentElement;
+    }
+    if (!parent) {
+      return;
+    }
+    this.#pauseObserver ??= new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        for (const endless of this.#endless.get(target)) {
+          endless.style.animationPlayState = isIntersecting ? '' : 'paused';
+        }
+      }
+    });
+    if (!this.#endless.has(parent)) {
+      this.#endless.set(parent, new Set());
+    }
+    this.#endless.get(parent).add(box);
+    this.#pauseObserver.observe(parent);
+  }
+
+  /** Show an element and play its animation, again if it was shown before. */
   show(box) {
     const classes = this.config.animateClass.split(/\s+/).filter(Boolean);
 
+    if (this.#shown.has(box)) {
+      box.style.animationName = 'none';
+      box.getBoundingClientRect(); // makes the browser forget the last animation
+    }
     this.#shown.add(box);
     box.style.visibility = 'visible';
     box.style.animationName = '';
@@ -223,6 +256,9 @@ export class WOW {
       }
     };
     box.addEventListener('animationend', onEnd);
+    if (getComputedStyle(box).animationIterationCount.includes('infinite')) {
+      this.#pauseOffScreen(box);
+    }
 
     this.config.callback?.(box);
     box.dispatchEvent(new CustomEvent(this.config.boxClass));

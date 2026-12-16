@@ -10,37 +10,42 @@
 </head>
 <body>
 
-  <header class="hero">
-    <nav class="bar">
-      <strong>WOW.js</strong>
-      <a href="#playground">Playground</a>
-      <a href="https://github.com/dellacmatt/WOW">GitHub</a>
-    </nav>
+  <div class="hero-track">
+    <header class="hero" id="hero">
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
 
-    <h1 class="letters">
-      <span class="sr-only">WOW</span>
-      <svg viewBox="0 0 1160 330" aria-hidden="true" focusable="false">
-        <g class="wow bounceInDown" data-wow-duration="1.1s">
-          <path fill="#ffe11a" d="M10 15h100l40 180 40-180h80l40 180 40-180h100l-90 300H250l-20-95-20 95H100z"/>
-        </g>
-        <g class="wow bounceInUp" data-wow-duration="1.1s" data-wow-delay=".15s">
-          <circle cx="580" cy="165" r="150" fill="#ff5a3c"/>
-          <circle cx="580" cy="165" r="56" fill="#1f2fe0"/>
-        </g>
-        <g class="wow bounceInDown" data-wow-duration="1.1s" data-wow-delay=".3s">
-          <path fill="#ffffff" d="M700 15h100l40 180 40-180h80l40 180 40-180h100l-90 300H940l-20-95-20 95H790z"/>
-        </g>
-      </svg>
-    </h1>
+      <nav class="bar">
+        <strong>WOW.js</strong>
+        <a href="#playground">Playground</a>
+        <a href="https://github.com/dellacmatt/WOW">GitHub</a>
+      </nav>
 
-    <div class="hero-foot">
-      <p class="lede wow fadeInUp" data-wow-delay=".6s">Scroll down, and things show up. Add a class to any element and WOW.js plays its animation when it comes into view. No dependencies.</p>
-      <div class="install wow fadeInUp" data-wow-delay=".8s">
-        <code id="install-code">npm install wowjs@beta</code>
-        <button type="button" data-copy="install-code">Copy</button>
+      <h1 class="letters">
+        <span class="sr-only">WOW</span>
+        <svg viewBox="0 0 1160 330" aria-hidden="true" focusable="false">
+          <g class="exit exit--left"><g class="wow bounceInLeft letter" data-wow-duration="1.1s">
+            <path fill="#ffe11a" d="M10 15h100l40 180 40-180h80l40 180 40-180h100l-90 300H250l-20-95-20 95H100z"/>
+          </g></g>
+          <g class="exit exit--right"><g class="wow bounceInRight letter" data-wow-duration="1.1s" data-wow-delay=".15s">
+            <path fill="#ffffff" d="M700 15h100l40 180 40-180h80l40 180 40-180h100l-90 300H940l-20-95-20 95H790z"/>
+          </g></g>
+          <g class="portal"><g class="wow rotateIn letter" data-wow-duration="1.2s" data-wow-delay=".5s">
+            <circle cx="580" cy="165" r="150" fill="#ff5a3c"/>
+            <circle cx="580" cy="165" r="84" fill="#ffe11a"/>
+            <g class="portal-pupil"><circle class="pupil" data-reach="38" cx="580" cy="165" r="40" fill="#0c0f33"/></g>
+          </g></g>
+        </svg>
+      </h1>
+
+      <div class="hero-foot">
+        <p class="lede wow fadeInUp" data-wow-delay=".9s">Scroll down, and things show up. Add a class to any element and WOW.js plays its animation when it comes into view. No dependencies.</p>
+        <div class="install wow fadeInUp" data-wow-delay="1.1s">
+          <code id="install-code">npm install wowjs@beta</code>
+          <button type="button" data-copy="install-code">Copy</button>
+        </div>
       </div>
-    </div>
-  </header>
+    </header>
+  </div>
 
   <main>
     <section class="act act--yellow">
@@ -49,66 +54,82 @@
         <p>The first class marks the element, the second one picks the animation.</p>
         <pre><code>&lt;div class="wow slideInRight"&gt;</code></pre>
       </div>
-      <div class="act-stage">
-        <div class="shape shape--half wow slideInRight"></div>
+      <div class="act-stage slabs">
+        <i class="wow slideInRight"></i>
+        <i class="wow slideInRight" data-wow-delay=".1s"></i>
+        <i class="wow slideInRight" data-wow-delay=".2s"></i>
+        <i class="wow slideInRight" data-wow-delay=".3s"></i>
+        <i class="wow slideInRight" data-wow-delay=".4s"></i>
       </div>
     </section>
 
-    <section class="act act--white act--flip">
+    <div class="ribbons" aria-hidden="true">
+      <div class="ribbon ribbon--one"><span>bounceIn ● flipInX ● tada ● rollIn ● zoomIn ● jello ● swing ● blurIn ● bounceIn ● flipInX ● tada ● rollIn ● zoomIn ● jello ● swing ● blurIn ●</span></div>
+      <div class="ribbon ribbon--two"><span>wobble ■ fadeInUp ■ heartBeat ■ rotateIn ■ flash ■ rubberBand ■ slideInLeft ■ wobble ■ fadeInUp ■ heartBeat ■ rotateIn ■ flash ■ rubberBand ■ slideInLeft ■</span></div>
+    </div>
+
+    <section class="act act--white act--tall">
       <div class="act-text">
         <h2>One after the other</h2>
-        <p>Delay each element a little more than the last.</p>
-        <pre><code>&lt;div class="wow zoomIn" data-wow-delay="0.4s"&gt;</code></pre>
+        <p>Delay each element a little more than the last. And this one is our own animation: any CSS keyframes will do.</p>
+        <pre><code>&lt;i class="wow stand-up" data-wow-delay="0.08s"&gt;</code></pre>
       </div>
-      <div class="act-stage trio">
-        <div class="shape shape--dot wow zoomIn"></div>
-        <div class="shape shape--dot wow zoomIn" data-wow-delay=".2s"></div>
-        <div class="shape shape--dot wow zoomIn" data-wow-delay=".4s"></div>
-      </div>
+      <div class="dominoes" id="dominoes" aria-hidden="true"></div>
     </section>
 
-    <section class="act act--coral">
+    <section class="act act--coral act--flip">
       <div class="act-text">
         <h2>Never stop</h2>
-        <p>Set how long it takes and how often it repeats.</p>
+        <p>Set how long it takes and how often it repeats. Don't stare at it for too long.</p>
         <pre><code>&lt;div class="wow pulse" data-wow-duration="1.2s"
      data-wow-iteration="infinite"&gt;</code></pre>
       </div>
-      <div class="act-stage">
-        <div class="shape shape--ring wow pulse" data-wow-duration="1.2s" data-wow-iteration="infinite"></div>
+      <div class="act-stage hypno" aria-hidden="true">
+        <i class="wow pulse" data-wow-duration="1.2s" data-wow-iteration="infinite"></i>
+        <i class="wow pulse" data-wow-duration="1.2s" data-wow-iteration="infinite" data-wow-delay=".12s"></i>
+        <i class="wow pulse" data-wow-duration="1.2s" data-wow-iteration="infinite" data-wow-delay=".24s"></i>
+        <i class="wow pulse" data-wow-duration="1.2s" data-wow-iteration="infinite" data-wow-delay=".36s"></i>
+        <i class="wow pulse" data-wow-duration="1.2s" data-wow-iteration="infinite" data-wow-delay=".48s"></i>
       </div>
     </section>
 
-    <section class="act act--ink act--flip">
+    <section class="act act--ink">
       <div class="act-text">
         <h2>Make them wait</h2>
-        <p>With an offset, nothing happens until the element is well inside of the window.</p>
-        <pre><code>&lt;div class="wow flipInX" data-wow-offset="250"&gt;</code></pre>
+        <p>With an offset, nothing happens until the element is well inside of the window. Keep scrolling, it's shy.</p>
+        <pre><code>&lt;div class="wow slideInUp" data-wow-offset="250"&gt;</code></pre>
       </div>
-      <div class="act-stage">
-        <div class="shape shape--bars wow flipInX" data-wow-offset="250"><i></i><i></i><i></i></div>
+      <div class="act-stage hideout" aria-hidden="true">
+        <div class="face wow slideInUp" data-wow-offset="250" data-wow-duration="1.6s">
+          <svg viewBox="0 0 400 400">
+            <path fill="#ffe11a" d="M0 400V200a200 200 0 0 1 400 0v200z"/>
+            <circle cx="130" cy="180" r="54" fill="#fff"/><circle cx="270" cy="180" r="54" fill="#fff"/>
+            <circle class="pupil" data-reach="26" cx="130" cy="180" r="24" fill="#0c0f33"/>
+            <circle class="pupil" data-reach="26" cx="270" cy="180" r="24" fill="#0c0f33"/>
+            <path d="M140 290a60 60 0 0 0 120 0z" fill="#ff5a3c"/>
+          </svg>
+        </div>
       </div>
     </section>
 
-    <section class="act act--yellow act--scrub">
+    <section class="act act--yellow act--tall act--road">
       <div class="act-text">
         <h2>Follow the scroll</h2>
-        <p>Scroll up and down: the animation moves with you. It's all CSS, and browsers without support for it play the animation once.</p>
-        <pre><code>&lt;div class="wow rollIn" data-wow-scrub&gt;</code></pre>
+        <p>Scroll up and down: the wheel rolls with you. It's all CSS, and browsers without support for it play the animation once.</p>
+        <pre><code>&lt;div class="wow roll-across" data-wow-scrub&gt;</code></pre>
       </div>
-      <div class="act-stage">
-        <div class="shape shape--wheel wow rollIn" data-wow-scrub></div>
-      </div>
+      <div class="road" aria-hidden="true"><div class="wheel wow roll-across" data-wow-scrub></div></div>
     </section>
 
     <section class="mosaic-section">
       <div class="wrap">
         <h2>Or all at once</h2>
-        <p>Every tile is a separate element with its own animation and delay. They were added by a script after the page loaded, and WOW.js noticed.</p>
+        <p>Every tile has its own animation and delay. They were added by a script after the page loaded, and WOW.js noticed. Click one and see what happens.</p>
       </div>
       <div id="mosaic" class="mosaic" aria-hidden="true"></div>
-      <div class="wrap">
+      <div class="wrap buttons">
         <button type="button" class="button" id="more">Add more tiles</button>
+        <button type="button" class="button button--ink" id="ripple">Make waves</button>
       </div>
     </section>
 
@@ -120,25 +141,44 @@
             <label>Animation
               <select name="animation">
                 <optgroup label="Entrances">
-                  <option>blurIn</option>
-                  <option>bounceInLeft</option>
+                  <option>fadeIn</option>
                   <option>fadeInUp</option>
-                  <option>flipInY</option>
-                  <option selected>jackInTheBox</option>
-                  <option>lightSpeedIn</option>
-                  <option>rollIn</option>
-                  <option>rotateIn</option>
+                  <option>fadeInDown</option>
+                  <option>fadeInLeft</option>
+                  <option>fadeInRight</option>
+                  <option>blurIn</option>
                   <option>slideInUp</option>
+                  <option>slideInDown</option>
+                  <option>slideInLeft</option>
+                  <option>slideInRight</option>
+                  <option>zoomIn</option>
+                  <option>zoomInUp</option>
                   <option>zoomInDown</option>
+                  <option>zoomInLeft</option>
+                  <option>zoomInRight</option>
+                  <option>bounceIn</option>
+                  <option>bounceInUp</option>
+                  <option>bounceInDown</option>
+                  <option>bounceInLeft</option>
+                  <option>bounceInRight</option>
+                  <option>flipInX</option>
+                  <option>flipInY</option>
+                  <option>rotateIn</option>
+                  <option>rollIn</option>
+                  <option>lightSpeedIn</option>
+                  <option selected>jackInTheBox</option>
                 </optgroup>
                 <optgroup label="Attention">
                   <option>bounce</option>
-                  <option>heartBeat</option>
-                  <option>jello</option>
+                  <option>flash</option>
+                  <option>pulse</option>
                   <option>rubberBand</option>
+                  <option>shake</option>
                   <option>swing</option>
                   <option>tada</option>
                   <option>wobble</option>
+                  <option>jello</option>
+                  <option>heartBeat</option>
                 </optgroup>
               </select>
             </label>
@@ -151,7 +191,15 @@
             <label>Repeat <output name="iterationText"></output>
               <input type="range" name="iteration" min="1" max="5" step="1" value="1">
             </label>
-            <button type="submit" class="button">Play</button>
+            <label>Distance, for fadeIn <output name="distanceText"></output>
+              <input type="range" name="distance" min="8" max="240" step="8" value="48">
+            </label>
+            <label class="check"><input type="checkbox" name="scrub"> Follow the scroll</label>
+            <div class="buttons">
+              <button type="submit" class="button">Play</button>
+              <button type="button" class="button button--ink" id="surprise">Surprise me</button>
+              <button type="button" class="button button--ink" data-copy="link">Copy link</button>
+            </div>
           </form>
           <div class="play-result">
             <div id="stage" class="stage"></div>
@@ -180,102 +228,19 @@
 
   <footer class="footer">
     <div class="wrap">
-      <p class="footer-line wow tada" data-wow-delay=".3s">That's it. Go make something move.</p>
-      <p><a href="https://github.com/dellacmatt/WOW">Read the docs on GitHub</a></p>
-      <p>Use it with <a href="examples/react.html">React</a> or <a href="examples/vue.html">Vue</a></p>
-      <p>Made by <a href="https://dellac.io">Matt Dellac</a>, <a href="https://x.com/MattDellac">@MattDellac</a></p>
+      <p class="footer-line" id="goodbye">Go make something move.</p>
+      <button type="button" class="panic" id="panic">Do not press</button>
+      <div class="footer-links">
+        <p><a href="https://github.com/dellacmatt/WOW">Read the docs on GitHub</a></p>
+        <p>Use it with <a href="examples/react.html">React</a> or <a href="examples/vue.html">Vue</a></p>
+        <p>Made by <a href="https://dellac.io">Matt Dellac</a>, <a href="https://x.com/MattDellac">@MattDellac</a></p>
+      </div>
     </div>
   </footer>
 
   <p class="counter" id="counter" aria-hidden="true"><b>0</b> revealed</p>
 
   <script src="dist/wow.js"></script>
-  <script>
-    (function() {
-      function byId(id) { return document.getElementById(id); }
-
-      // The callback runs each time something is revealed.
-      var revealed = 0;
-      function count() {
-        byId('counter').querySelector('b').textContent = ++revealed;
-      }
-
-      new WOW({ callback: count }).init();
-
-      // Mosaic: new tiles are picked up automatically.
-      var effects = ['zoomIn', 'flipInY', 'rotateIn', 'bounceIn', 'flipInX', 'rollIn'];
-      var tiles = 0;
-      function addTiles(total) {
-        var fragment = document.createDocumentFragment();
-        for (var i = 0; i < total; i++, tiles++) {
-          var tile = document.createElement('div');
-          tile.className = 'tile tile--' + (tiles * 7 + Math.floor(tiles / 8) * 3) % 10 +
-            ' wow ' + effects[(tiles * 5 + Math.floor(tiles / 8)) % effects.length];
-          tile.setAttribute('data-wow-delay', (i % 8) * 0.07 + 's');
-          fragment.appendChild(tile);
-        }
-        byId('mosaic').appendChild(fragment);
-      }
-      addTiles(32);
-      byId('more').onclick = function() { addTiles(16); };
-
-      // Playground: replace the element, so that WOW.js sees a new one.
-      var form = byId('controls');
-      var fields = form.elements;
-      function update() {
-        fields.durationText.value = fields.duration.value + 's';
-        fields.delayText.value = fields.delay.value + 's';
-        fields.iterationText.value = fields.iteration.value + '×';
-
-        var box = document.createElement('div');
-        box.className = 'wow ' + fields.animation.value;
-        if (fields.duration.value !== '1') {
-          box.setAttribute('data-wow-duration', fields.duration.value + 's');
-        }
-        if (fields.delay.value !== '0') {
-          box.setAttribute('data-wow-delay', fields.delay.value + 's');
-        }
-        if (fields.iteration.value !== '1') {
-          box.setAttribute('data-wow-iteration', fields.iteration.value);
-        }
-        byId('snippet').textContent = box.outerHTML;
-
-        box.className += ' play-box';
-        byId('stage').innerHTML = '';
-        byId('stage').appendChild(box);
-      }
-      form.oninput = update;
-      form.onsubmit = function(event) {
-        event.preventDefault();
-        update();
-      };
-      update();
-
-      // Scroll container, with its own instance.
-      var feed = byId('feed');
-      for (var i = 0; i < 14; i++) {
-        var row = document.createElement('div');
-        row.className = 'feed-row feed-wow ' + (i % 2 ? 'fadeInRight' : 'fadeInLeft');
-        row.textContent = i + 1;
-        feed.appendChild(row);
-      }
-      new WOW({ boxClass: 'feed-wow', scrollContainer: '#feed', offset: 30, callback: count }).init();
-
-      // Copy buttons.
-      Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function(button) {
-        button.onclick = function() {
-          function say(text) {
-            button.textContent = text;
-            setTimeout(function() { button.textContent = 'Copy'; }, 1500);
-          }
-          if (!navigator.clipboard) {
-            return say('Not available');
-          }
-          navigator.clipboard.writeText(byId(button.getAttribute('data-copy')).textContent)
-            .then(function() { say('Copied'); }, function() { say('Not available'); });
-        };
-      });
-    })();
-  </script>
+  <script src="js/demo.js"></script>
 </body>
 </html>

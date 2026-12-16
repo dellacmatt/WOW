@@ -12,6 +12,8 @@
 - `data-wow-scrub` ties an animation to the scroll position, with CSS scroll-driven
   animations.
 - `destroy()` stops an instance for good and releases everything it holds.
+- Endless animations pause while they are off screen.
+- Separate stylesheets for each group of animations, in `wowjs/css/`.
 - React and Vue examples.
 - `sync()` looks for new elements when the `live` option is off.
 

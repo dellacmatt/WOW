@@ -1,0 +1,44 @@
+/*
+ * WOW.js animations
+ *
+ * All selectors have no specificity, so any rule of yours wins. The animation
+ * names match the ones of animate.css 3.
+ *
+ * Custom properties, to set on any element or parent:
+ *   --wow-duration  how long the animations take (1s)
+ *   --wow-distance  how far the fadeIn* animations move (48px)
+ *   --wow-range     scroll range of data-wow-scrub (entry 0% cover 40%)
+ */
+
+/* Elements stay visible when JavaScript is turned off. */
+@media (scripting: enabled) {
+  :where(.wow) { visibility: hidden; }
+}
+
+:where(.animated) {
+  animation-duration: var(--wow-duration, 1s);
+  animation-fill-mode: both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.animated) {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Tie the animation to the scroll position. Other browsers play it as usual. */
+@supports (animation-timeline: view()) {
+  :where([data-wow-scrub]) {
+    visibility: visible;
+    animation-duration: auto;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: var(--wow-range, entry 0% cover 40%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-wow-scrub]) { animation: none !important; }
+  }
+}

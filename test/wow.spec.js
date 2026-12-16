@@ -199,6 +199,51 @@ test('pauses endless animations while they are off screen', async ({ page }) => 
   await expect(a).toHaveCSS('animation-play-state', 'running');
 });
 
+test('plays an animation named in the style attribute', async ({ page }) => {
+  await setup(page, `
+    <style>@keyframes mine { from { opacity: 0; } }</style>${GAP}
+    <div id="a" class="wow" style="width: 100px; height: 100px; animation-name: mine"></div>`);
+  // A second instance on the same elements must not lose the name either.
+  await page.evaluate(() => new window.WOW().init());
+  const a = page.locator('#a');
+  await expect(a).toHaveCSS('animation-name', 'none');
+  await scrollTo(page, '#a');
+  await expect(a).toHaveCSS('visibility', 'visible');
+  await settle(page);
+  await expect(a).toHaveCSS('animation-name', 'mine');
+});
+
+test('destroy() gives back an animation named in the style attribute', async ({ page }) => {
+  await setup(page, `${GAP}<div id="a" class="wow" style="width: 100px; height: 100px; animation-name: mine"></div>`);
+  await expect(page.locator('#a')).toHaveCSS('animation-name', 'none');
+  await page.evaluate(() => window.wow.destroy());
+  await expect(page.locator('#a')).toHaveCSS('animation-name', 'mine');
+});
+
+test('follows a scroll container that is added, or replaced, later', async ({ page }) => {
+  await setup(page, '');
+  await page.evaluate(() => {
+    window.wow.destroy();
+    window.mount = () => {
+      document.querySelector('#box')?.remove();
+      document.body.insertAdjacentHTML('beforeend', `
+        <div id="box" style="height: 200px; overflow: auto">
+          <div id="a" class="wow fadeIn" style="height: 100px"></div>
+          <div style="height: 1000px"></div>
+          <div id="b" class="wow fadeIn" style="height: 100px"></div>
+        </div>`);
+    };
+    new window.WOW({ scrollContainer: '#box' }).init();
+  });
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(() => window.mount());
+    await expect(page.locator('#a')).toHaveCSS('visibility', 'visible');
+    await expect(page.locator('#b')).toHaveCSS('visibility', 'hidden');
+    await page.evaluate(() => { document.querySelector('#box').scrollTop = 2000; });
+    await expect(page.locator('#b')).toHaveCSS('visibility', 'visible');
+  }
+});
+
 test('the separate stylesheets add up to the full one', async () => {
   const keyframes = (css) => [...css.matchAll(/@keyframes ([\w-]+)/g)].map((match) => match[1]).sort();
   const names = ['base', 'fade', 'slide', 'zoom', 'bounce', 'turn', 'attention'];

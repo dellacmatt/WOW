@@ -15,6 +15,18 @@ var TIMING_ATTRIBUTES = {
   "data-wow-delay": "animationDelay",
   "data-wow-iteration": "animationIterationCount"
 };
+var inlineNames = /* @__PURE__ */ new WeakMap();
+function holdAnimation(box) {
+  if (!inlineNames.has(box) || box.style.animationName !== "none") {
+    inlineNames.set(box, box.style.animationName);
+  }
+  box.style.animationName = "none";
+}
+function releaseAnimation(box) {
+  if (inlineNames.has(box)) {
+    box.style.animationName = inlineNames.get(box);
+  }
+}
 function isMobile() {
   return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 }
@@ -24,6 +36,7 @@ function isScrubbed(box) {
 var WOW = class {
   #boxObservers = /* @__PURE__ */ new Map();
   // one IntersectionObserver per offset and root
+  #watchedContainer = null;
   #containerObserver = null;
   #mutationObserver = null;
   #pauseObserver = null;
@@ -61,18 +74,6 @@ var WOW = class {
       this.#mutationObserver = new MutationObserver((records) => this.#onMutation(records));
       this.#mutationObserver.observe(document.body, { childList: true, subtree: true });
     }
-    const container = this.#container();
-    if (container && !this.#disabled()) {
-      this.#containerSeen = false;
-      this.#containerObserver = new IntersectionObserver((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          this.#containerObserver.disconnect();
-          this.#containerSeen = true;
-          this.sync();
-        }
-      });
-      this.#containerObserver.observe(container);
-    }
     this.sync();
   }
   /**
@@ -83,6 +84,7 @@ var WOW = class {
     document.removeEventListener("DOMContentLoaded", this.#onReady);
     this.#running = false;
     this.#containerObserver?.disconnect();
+    this.#watchedContainer = null;
     this.#boxObservers.forEach((observer) => observer.disconnect());
     this.#boxObservers.clear();
   }
@@ -101,7 +103,7 @@ var WOW = class {
       if (this.#tracked.has(box) && !this.#shown.has(box)) {
         this.#shown.add(box);
         box.style.visibility = "visible";
-        box.style.animationName = "";
+        releaseAnimation(box);
       }
     }
   }
@@ -112,6 +114,31 @@ var WOW = class {
   #container() {
     const { scrollContainer } = this.config;
     return typeof scrollContainer === "string" ? document.querySelector(scrollContainer) : scrollContainer;
+  }
+  /** Wait for the container itself to be on screen. It may be added, or replaced, later. */
+  #watchContainer() {
+    const container = this.#container();
+    if (!container || container === this.#watchedContainer) {
+      return;
+    }
+    this.#containerObserver?.disconnect();
+    for (const [key, observer2] of this.#boxObservers) {
+      if (key.endsWith("container")) {
+        observer2.disconnect();
+        this.#boxObservers.delete(key);
+      }
+    }
+    this.#watchedContainer = container;
+    this.#containerSeen = false;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        this.#containerSeen = true;
+        this.sync();
+      }
+    });
+    observer.observe(container);
+    this.#containerObserver = observer;
   }
   #disabled() {
     return !this.config.mobile && isMobile();
@@ -130,6 +157,9 @@ var WOW = class {
   }
   /** Hide the new boxes inside of `parent`, and wait for them to be on screen. */
   #track(parent) {
+    if (this.#running && !this.#disabled()) {
+      this.#watchContainer();
+    }
     for (const box of this.#find(parent)) {
       if (this.#shown.has(box)) {
         continue;
@@ -149,7 +179,7 @@ var WOW = class {
       if (!this.#tracked.has(box)) {
         this.#tracked.add(box);
         box.style.visibility = "hidden";
-        box.style.animationName = "none";
+        holdAnimation(box);
         for (const [attribute, property] of Object.entries(TIMING_ATTRIBUTES)) {
           const value = box.getAttribute(attribute);
           if (value) {
@@ -210,12 +240,12 @@ var WOW = class {
   show(box) {
     const classes = this.config.animateClass.split(/\s+/).filter(Boolean);
     if (this.#shown.has(box)) {
-      box.style.animationName = "none";
+      holdAnimation(box);
       box.getBoundingClientRect();
     }
     this.#shown.add(box);
     box.style.visibility = "visible";
-    box.style.animationName = "";
+    releaseAnimation(box);
     box.classList.add(...classes);
     const onEnd = (event) => {
       if (event.target === box) {

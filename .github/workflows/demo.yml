@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: pages
@@ -32,3 +33,8 @@ jobs:
           git add --all
           git diff --cached --quiet || git commit -m "Publish demo from ${GITHUB_SHA::7}"
           git push
+      # Pushes made with the workflow's own token don't start a Pages build.
+      - name: Build the site
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env:
+          GH_TOKEN: ${{ github.token }}

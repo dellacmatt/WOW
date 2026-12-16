@@ -43,6 +43,21 @@
           <code id="install-code">npm install wowjs</code>
           <button type="button" data-copy="install-code">Copy</button>
         </div>
+        <button type="button" class="ask wow fadeInUp" data-wow-delay="1.3s" data-copy="ai-prompt">Copy prompt for AI</button>
+        <script type="text/plain" id="ai-prompt">Add scroll animations to my page with WOW.js version 2 (npm package: wowjs).
+
+Read the guide first, if you can open links: https://dellacmatt.github.io/WOW/llms.txt
+Much of what you remember is about version 1. Follow these rules instead:
+
+- With npm: run "npm install wowjs", then
+  import WOW from 'wowjs'; import 'wowjs/wow.css'; new WOW().init();
+- In React: import { useWow } from 'wowjs/react' and 'wowjs/wow.css', and call useWow() once, in the root component.
+- In Vue: import { WowPlugin } from 'wowjs/vue' and 'wowjs/wow.css', call app.use(WowPlugin), then use v-wow="'fadeInUp'".
+- Without a build step: load https://cdn.jsdelivr.net/npm/wowjs@2/dist/wow.min.css and https://cdn.jsdelivr.net/npm/wowjs@2/dist/wow.min.js, then run new WOW().init();
+- Give each element the class "wow" and one animation: fadeIn, fadeInUp, fadeInLeft, fadeInRight, slideInUp, slideInLeft, slideInRight, zoomIn, blurIn or flipInX. The guide lists them all.
+- Optional attributes: data-wow-delay="0.2s", data-wow-duration="0.6s", data-wow-offset="100", and data-wow-scrub to follow the scroll position.
+- Do not add animate.css, jQuery, scroll listeners, or ".wow { visibility: hidden }".
+- Keep it tasteful: one or two animations for the whole page, on headings, cards and images. Show the items of a grid one by one with delays of 0.1s, starting again on each row.</script>
       </div>
     </header>
   </div>

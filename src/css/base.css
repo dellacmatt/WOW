@@ -1,0 +1,66 @@
+/*
+ * WOW.js animations
+ *
+ * All selectors have no specificity, so any rule of yours wins. The animation
+ * names match the ones of animate.css 3.
+ *
+ * Custom properties, to set on any element or parent:
+ *   --wow-duration  how long the animations take (1s)
+ *   --wow-distance  how far the fadeIn* animations move (48px)
+ *   --wow-range     scroll range of data-wow-scrub (entry 0% cover 40%)
+ *   --wow-failsafe  when to show everything if the script did not load (4s)
+ */
+
+/* Elements stay visible when JavaScript is turned off. */
+@media (scripting: enabled) {
+  :where(.wow:not([data-wow-state])) { opacity: 0; }
+
+  /* Show them anyway if the script does not start in time. */
+  .wow:not([data-wow-state], [data-wow-scrub]) {
+    animation: wow-failsafe 1ms var(--wow-failsafe, 4s) forwards;
+  }
+  @supports not (animation-timeline: view()) {
+    .wow[data-wow-scrub]:not([data-wow-state]) {
+      animation: wow-failsafe 1ms var(--wow-failsafe, 4s) forwards;
+    }
+  }
+}
+
+@keyframes wow-failsafe { to { opacity: 1; } }
+
+:where(.animated) {
+  animation-duration: var(--wow-duration, 1s);
+  animation-fill-mode: both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.animated) {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Tie the animation to the scroll position. Other browsers play it as usual. */
+@supports (animation-timeline: view()) {
+  :where([data-wow-scrub]) {
+    opacity: 1;
+    animation-duration: auto;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: var(--wow-range, entry 0% cover 40%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-wow-scrub]) { animation: none !important; }
+  }
+}
+
+/* Print everything, also what was not revealed yet. */
+@media print {
+  .wow, .animated, [data-wow-state] { animation: none !important; }
+  .wow:not([data-wow-state='shown']), [data-wow-state='waiting'] {
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}

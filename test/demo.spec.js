@@ -1,0 +1,74 @@
+import { expect, test } from '@playwright/test';
+
+const url = new URL('../index.html', import.meta.url).href;
+
+/** Elements that take up space, but were never revealed. */
+const forgotten = (page) => page.evaluate(() => (
+  [...document.querySelectorAll('main .wow, header .wow, footer .wow')]
+    .filter((element) => element.getClientRects().length && element.dataset.wowState !== 'shown')
+    .map((element) => element.outerHTML.slice(0, 80))
+));
+
+async function open(page, query = '', start = '.letter') {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await page.goto(url + query);
+  await expect(page.locator(start).first()).toHaveAttribute('data-wow-state', 'shown');
+  return errors;
+}
+
+async function scrollThrough(page) {
+  const { height, step } = await page.evaluate(() => ({ height: document.body.scrollHeight, step: innerHeight / 2 }));
+  for (let y = 0; y <= height + step; y += step) {
+    await page.evaluate((y) => scrollTo(0, y), y);
+    await page.waitForTimeout(150);
+  }
+}
+
+for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+  test(`the demo reveals everything on a ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const errors = await open(page);
+    await scrollThrough(page);
+    await expect.poll(() => forgotten(page)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.click('#panic');
+    await expect(page.locator('#panic')).toHaveText('I said no');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('the demo works with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = await open(page);
+  await scrollThrough(page);
+  await expect.poll(() => forgotten(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the playground shows its settings, and reads them from a link', async ({ page }) => {
+  const errors = await open(page, '?animation=fadeInRight&distance=200&scrub=1#playground', '.playground .wow');
+  await expect(page.locator('#snippet')).toHaveText('<div class="wow fadeInRight" data-wow-scrub style="--wow-distance: 200px;"></div>');
+  await page.uncheck('[name=scrub]');
+  await page.selectOption('[name=animation]', 'tada');
+  await expect(page.locator('#snippet')).toHaveText('<div class="wow tada"></div>');
+  expect(errors).toEqual([]);
+});
+
+test('the demo adds tiles, and lists every animation', async ({ page }) => {
+  await open(page);
+  const tiles = page.locator('#mosaic .tile');
+  await expect(tiles).toHaveCount(32);
+  await page.click('#more');
+  await expect(tiles).toHaveCount(48);
+  const missing = await page.evaluate(() => {
+    const box = document.createElement('div');
+    document.body.append(box);
+    return [...document.querySelectorAll('[name=animation] option')].map((option) => option.value).filter((name) => {
+      box.className = `animated ${name}`;
+      return box.getAnimations().length === 0;
+    });
+  });
+  expect(missing).toEqual([]);
+});

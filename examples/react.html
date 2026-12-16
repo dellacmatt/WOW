@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WOW.js with React</title>
+  <link rel="stylesheet" href="../dist/wow.css">
+  <link rel="stylesheet" href="../css/example.css">
+  <!-- In your own project, install these with npm instead. -->
+  <script type="importmap">
+    { "imports": {
+      "react": "https://esm.sh/react@19",
+      "react-dom/client": "https://esm.sh/react-dom@19/client",
+      "htm/react": "https://esm.sh/htm@3/react?external=react",
+      "wowjs": "../dist/wow.mjs",
+      "wowjs/react": "../dist/react.mjs"
+    } }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { useState } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { html } from 'htm/react'; // JSX without a build step
+    import { useWow } from 'wowjs/react';
+
+    function Card({ number }) {
+      return html`<article className="card wow fadeInUp">Card ${number}</article>`;
+    }
+
+    function App() {
+      useWow(); // once for the whole app: elements rendered later are found automatically
+      const [count, setCount] = useState(12);
+      const cards = Array.from({ length: count }, (_, i) => html`<${Card} key=${i} number=${i + 1} />`);
+      return html`
+        <main>
+          <h1>WOW.js with React</h1>
+          ${cards}
+          <button onClick=${() => setCount(count + 6)}>Add cards</button>
+        </main>
+      `;
+    }
+
+    createRoot(document.getElementById('app')).render(html`<${App} />`);
+  </script>
+</body>
+</html>

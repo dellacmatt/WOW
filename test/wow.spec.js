@@ -1,0 +1,487 @@
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { expect, test } from '@playwright/test';
+
+const path = (file) => fileURLToPath(new URL(`../${file}`, import.meta.url));
+const GAP = '<div style="height: 3000px"></div>';
+const BOX = 'style="height: 100px"';
+
+/** Load a page with the stylesheet and the library, and start it. */
+async function setup(page, html, options = {}) {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.setContent(`<!doctype html><body style="margin: 0">${html}</body>`);
+  await page.addStyleTag({ path: path('dist/wow.css') });
+  await page.addScriptTag({ path: path('dist/wow.js') });
+  await page.evaluate((options) => {
+    window.revealed = [];
+    window.wow = new WOW({ callback: (box) => window.revealed.push(box.id), ...options }).init();
+  }, options);
+  await settle(page);
+  return errors;
+}
+
+/** Time for the observers to run. */
+const settle = (page) => page.waitForTimeout(150);
+const revealed = (page) => page.evaluate(() => window.revealed);
+const expectRevealed = (page, ids) => expect.poll(() => revealed(page)).toEqual(ids);
+const scrollTo = async (page, selector) => {
+  await page.evaluate((selector) => document.querySelector(selector).scrollIntoView(), selector);
+  await settle(page);
+};
+
+test.describe('revealing', () => {
+  test('reveals what is on screen, and the rest after scrolling', async ({ page }) => {
+    await setup(page, `<div id="a" class="wow fadeIn" ${BOX}></div>${GAP}<div id="b" class="wow fadeIn" ${BOX}></div>`);
+    await expectRevealed(page, ['a']);
+    await expect(page.locator('#a')).toHaveAttribute('data-wow-state', 'shown');
+    await expect(page.locator('#b')).toHaveCSS('opacity', '0');
+
+    await scrollTo(page, '#b');
+    await expectRevealed(page, ['a', 'b']);
+    await expect(page.locator('#b')).toHaveAttribute('data-wow-state', 'shown');
+  });
+
+  test('reveals an element only once', async ({ page }) => {
+    await setup(page, `<div id="a" class="wow fadeIn" ${BOX}></div>${GAP}<div id="end"></div>`);
+    await scrollTo(page, '#end');
+    await scrollTo(page, '#a');
+    await expectRevealed(page, ['a']);
+  });
+
+  test('leaves other elements and inline styles alone', async ({ page }) => {
+    await setup(page, `<p id="p" ${BOX}></p><div id="a" class="wow fadeIn" style="height: 100px; color: red"></div>`);
+    await expect(page.locator('#p')).not.toHaveClass(/animated/);
+    await expect(page.locator('#a')).toHaveCSS('color', 'rgb(255, 0, 0)');
+  });
+
+  test('waits for the offset, from the options or the element', async ({ page }) => {
+    await setup(page, `
+      <div style="height: 450px"></div>
+      <div id="a" class="wow fadeIn" ${BOX}></div>
+      <div id="b" class="wow fadeIn" data-wow-offset="10" style="height: 20px"></div>${GAP}`, { offset: 200 });
+    await expectRevealed(page, ['b']);
+    await page.evaluate(() => window.scrollTo(0, 100));
+    await settle(page);
+    await expectRevealed(page, ['b', 'a']);
+  });
+
+  test('reveals elements that were not displayed at first', async ({ page }) => {
+    await setup(page, `<div id="modal" style="display: none"><div id="a" class="wow fadeIn" ${BOX}></div></div>`);
+    expect(await revealed(page)).toEqual([]);
+    await page.evaluate(() => { document.querySelector('#modal').style.display = 'block'; });
+    await settle(page);
+    await expectRevealed(page, ['a']);
+  });
+});
+
+test('takes the offset in percent of the window', async ({ page }) => {
+  await setup(page, `
+    <div style="height: 450px"></div>
+    <div id="a" class="wow fadeIn" data-wow-offset="50%" ${BOX}></div>
+    <div id="b" class="wow fadeIn" data-wow-offset="5%" style="height: 20px"></div>${GAP}`, { offset: '50%' });
+  await expectRevealed(page, ['b']);
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await expectRevealed(page, ['b', 'a']);
+});
+
+test.describe('access', () => {
+  test('keyboards and screen readers reach what is not revealed yet', async ({ page }) => {
+    await setup(page, `${GAP}<div id="a" class="wow fadeIn" data-wow-offset="9999"><p id="b" class="wow fadeIn" data-wow-offset="9999"><button>Go</button></p></div>${GAP}`);
+    await expect(page.getByRole('button', { name: 'Go' })).toHaveCount(1);
+    await page.getByRole('button').focus();
+    await expect(page.getByRole('button')).toBeFocused();
+    await expectRevealed(page, ['b', 'a']);
+    await expect(page.locator('#a')).toHaveCSS('opacity', '1');
+  });
+
+  test('shows everything when the script does not load, or too late', async ({ page }) => {
+    await page.setContent(`
+      <style>${await readFile(path('dist/wow.css'), 'utf8')} :root { --wow-failsafe: 600ms; }</style>
+      <div id="a" class="wow fadeInUp" ${BOX}></div><div id="b" class="wow fadeIn" data-wow-scrub ${BOX}></div>`);
+    await expect(page.locator('#a')).toHaveCSS('opacity', '1');
+    await page.addScriptTag({ path: path('dist/wow.js') });
+    expect(await page.evaluate(() => {
+      new WOW().init();
+      return getComputedStyle(document.querySelector('#a')).opacity;
+    })).toBe('1');
+    await settle(page);
+    await expect(page.locator('#a')).toHaveClass('wow fadeInUp');
+  });
+
+  test('does not mistake the failsafe for a late start', async ({ page }) => {
+    await page.setContent(`
+      <style>${await readFile(path('dist/wow.css'), 'utf8')} #a { opacity: 0.5; }</style>${GAP}<div id="a" class="wow fadeIn" ${BOX}></div>`);
+    await page.addScriptTag({ path: path('dist/wow.js') });
+    await page.evaluate(() => new WOW().init());
+    await expect(page.locator('#a')).toHaveCSS('opacity', '0');
+    await scrollTo(page, '#a');
+    await expect(page.locator('#a')).toHaveCSS('opacity', '0.5');
+  });
+
+  test('prints what is not revealed yet', async ({ page }) => {
+    await setup(page, `<div class="wow pulse" ${BOX} data-wow-iteration="infinite"></div>${GAP}
+      <div id="a" class="wow fadeIn" ${BOX}></div><div id="b" class="wow fadeIn" data-wow-scrub ${BOX}></div>`);
+    await expect(page.locator('#a')).toHaveCSS('opacity', '0');
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#a')).toHaveCSS('opacity', '1');
+    await expect(page.locator('#b')).toHaveCSS('opacity', '1');
+  });
+});
+
+test.describe('animation', () => {
+  test('plays with the timing of the attributes', async ({ page }) => {
+    await setup(page, `<div id="a" class="wow slideInLeft" ${BOX} data-wow-duration="2s" data-wow-delay="1s" data-wow-iteration="infinite"></div>`);
+    const a = page.locator('#a');
+    await expect(a).toHaveClass('wow slideInLeft animated');
+    await expect(a).toHaveCSS('animation-name', 'wow-slide');
+    await expect(a).toHaveCSS('animation-duration', '2s');
+    await expect(a).toHaveCSS('animation-delay', '1s');
+    await expect(a).toHaveCSS('animation-iteration-count', 'infinite');
+  });
+
+  test('removes only its own classes at the end', async ({ page }) => {
+    await setup(page, `<div id="a" class="wow fadeIn not-animated" ${BOX} data-wow-duration="50ms"></div>`, { animateClass: 'animated extra' });
+    await expect(page.locator('#a')).toHaveClass('wow fadeIn not-animated');
+  });
+
+  test('ignores animations ending inside of a box', async ({ page }) => {
+    const errors = await setup(page, `
+      <div id="a" class="wow fadeIn" ${BOX} data-wow-duration="10s">
+        <svg><rect id="rect" class="animated fadeIn" style="animation-duration: 20ms"/></svg>
+      </div>`);
+    await settle(page);
+    expect(errors).toEqual([]);
+    await expect(page.locator('#a')).toHaveClass(/animated/);
+    await expect(page.locator('#rect')).toHaveClass('animated fadeIn');
+  });
+
+  test('animates SVG elements', async ({ page }) => {
+    const errors = await setup(page, `
+      <svg width="100" height="100"><g id="a" class="wow zoomIn" data-wow-duration="10s"><rect width="50" height="50"/></g></svg>`);
+    await expect(page.locator('#a')).toHaveClass('wow zoomIn animated');
+    await expect(page.locator('#a')).toHaveCSS('animation-name', 'wow-zoom');
+    expect(errors).toEqual([]);
+  });
+
+  test('dispatches an event named after the box class', async ({ page }) => {
+    await setup(page, `${GAP}<div id="a" class="box fadeIn" ${BOX}></div>`, { boxClass: 'box' });
+    const type = await page.evaluate(() => new Promise((resolve) => {
+      const box = document.querySelector('#a');
+      box.addEventListener('box', (event) => resolve(event.type));
+      box.scrollIntoView();
+    }));
+    expect(type).toBe('box');
+  });
+
+  test('plays again with show()', async ({ page }) => {
+    await setup(page, `<div id="a" class="wow fadeIn" ${BOX} data-wow-duration="50ms"></div>`);
+    await expect(page.locator('#a')).toHaveClass('wow fadeIn');
+    const plays = await page.evaluate(() => new Promise((resolve) => {
+      const box = document.querySelector('#a');
+      const started = [];
+      box.addEventListener('animationstart', () => started.push('start'));
+      box.addEventListener('animationend', () => resolve(started.length));
+      setTimeout(() => resolve('never ended'), 2000);
+      window.wow.show(box);
+    }));
+    expect(plays).toBe(1);
+    await expect(page.locator('#a')).toHaveClass('wow fadeIn');
+  });
+
+  test('works with other animation libraries', async ({ page }) => {
+    await setup(page, `
+      <style>
+        @keyframes custom { from { opacity: 0; } }
+        .animate__custom { animation-name: custom; }
+        .animate__animated { animation-duration: 5s; }
+      </style>
+      <div id="a" class="wow animate__custom" ${BOX}></div>`, { animateClass: 'animate__animated' });
+    await expect(page.locator('#a')).toHaveCSS('animation-name', 'custom');
+    await expect(page.locator('#a')).toHaveCSS('animation-duration', '5s');
+  });
+});
+
+test.describe('data-wow-scrub', () => {
+  const html = `${GAP}<div id="a" class="wow fadeIn" data-wow-scrub ${BOX}></div>${GAP}`;
+  const supported = (page) => page.evaluate(() => CSS.supports('animation-timeline: view()'));
+  const opacity = (page) => page.evaluate(() => Number(getComputedStyle(document.querySelector('#a')).opacity));
+  const scrollUpTo = (page, y) => page.evaluate((y) => window.scrollTo(0, 3000 - y), y);
+
+  test('follows the scroll position, or plays as usual', async ({ page }) => {
+    await setup(page, html);
+    if (await supported(page)) {
+      await scrollUpTo(page, 500); // the box is 100px above the bottom
+      await expect.poll(() => opacity(page)).toBeGreaterThan(0.1);
+      expect(await opacity(page)).toBeLessThan(0.9);
+      await scrollUpTo(page, 100);
+      await expect.poll(() => opacity(page)).toBe(1);
+      await scrollUpTo(page, 500);
+      await expect.poll(() => opacity(page)).toBeLessThan(0.9);
+      expect(await revealed(page)).toEqual([]);
+    } else {
+      await scrollTo(page, '#a');
+      await expectRevealed(page, ['a']);
+    }
+  });
+
+  test('respects reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await setup(page, html);
+    await scrollUpTo(page, 500);
+    await expect.poll(() => opacity(page)).toBe(1);
+    await expect(page.locator('#a')).toHaveAttribute('data-wow-state', 'shown');
+  });
+});
+
+test('pauses endless animations while they are off screen', async ({ page }) => {
+  await setup(page, `
+    <div style="overflow: hidden"><div id="a" class="wow slideInLeft" ${BOX} data-wow-iteration="infinite"></div></div>
+    <div><div id="b" class="wow fadeIn" ${BOX} data-wow-duration="60s"></div></div>${GAP}<div id="end"></div>`);
+  const a = page.locator('#a');
+  await settle(page);
+  await expect(a).toHaveCSS('animation-play-state', 'running'); // even while it moved itself out of view
+  await scrollTo(page, '#end');
+  await expect(a).toHaveCSS('animation-play-state', 'paused');
+  await expect(page.locator('#b')).toHaveCSS('animation-play-state', 'running');
+  await scrollTo(page, '#a');
+  await expect(a).toHaveCSS('animation-play-state', 'running');
+  await scrollTo(page, '#end');
+  await expect(a).toHaveCSS('animation-play-state', 'paused');
+  await page.evaluate(() => window.wow.destroy());
+  await expect(a).toHaveCSS('animation-play-state', 'running');
+});
+
+test('keeps an endless animation going when only its parent is off screen', async ({ page }) => {
+  await setup(page, `
+    <div style="height: 10px"><div id="a" class="wow pulse" data-wow-iteration="infinite" style="position: fixed; bottom: 0; width: 50px; height: 50px"></div></div>
+    ${GAP}<div id="end"></div>`);
+  await scrollTo(page, '#end');
+  await expect(page.locator('#a')).toHaveCSS('animation-play-state', 'running');
+});
+
+test('plays an animation named in the style attribute', async ({ page }) => {
+  await setup(page, `
+    <style>@keyframes mine { from { opacity: 0; } }</style>${GAP}
+    <div id="a" class="wow" style="width: 100px; height: 100px; animation-name: mine"></div>`);
+  // A second instance on the same elements must not lose the name either.
+  await page.evaluate(() => new window.WOW().init());
+  const a = page.locator('#a');
+  await expect(a).toHaveCSS('animation-name', 'none');
+  await scrollTo(page, '#a');
+  await expect(a).toHaveAttribute('data-wow-state', 'shown');
+  await settle(page);
+  await expect(a).toHaveCSS('animation-name', 'mine');
+});
+
+test('destroy() gives back an animation named in the style attribute', async ({ page }) => {
+  await setup(page, `${GAP}<div id="a" class="wow" style="width: 100px; height: 100px; animation-name: mine"></div>`);
+  await expect(page.locator('#a')).toHaveCSS('animation-name', 'none');
+  await page.evaluate(() => window.wow.destroy());
+  await expect(page.locator('#a')).toHaveCSS('animation-name', 'mine');
+});
+
+test('follows a scroll container that is added, or replaced, later', async ({ page }) => {
+  await setup(page, '');
+  await page.evaluate(() => {
+    window.wow.destroy();
+    window.mount = () => {
+      document.querySelector('#box')?.remove();
+      document.body.insertAdjacentHTML('beforeend', `
+        <div id="box" style="height: 200px; overflow: auto">
+          <div id="a" class="wow fadeIn" style="height: 100px"></div>
+          <div style="height: 1000px"></div>
+          <div id="b" class="wow fadeIn" style="height: 100px"></div>
+        </div>`);
+    };
+    new window.WOW({ scrollContainer: '#box' }).init();
+  });
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(() => window.mount());
+    await expect(page.locator('#a')).toHaveAttribute('data-wow-state', 'shown');
+    await expect(page.locator('#b')).toHaveCSS('opacity', '0');
+    await page.evaluate(() => { document.querySelector('#box').scrollTop = 2000; });
+    await expect(page.locator('#b')).toHaveAttribute('data-wow-state', 'shown');
+  }
+});
+
+test('the separate stylesheets add up to the full one', async () => {
+  const keyframes = (css) => [...css.matchAll(/@keyframes ([\w-]+)/g)].map((match) => match[1]).sort();
+  const names = ['base', 'fade', 'slide', 'zoom', 'bounce', 'turn', 'attention'];
+  const parts = await Promise.all(names.map((name) => readFile(path(`dist/css/${name}.css`), 'utf8')));
+  const full = keyframes(await readFile(path('dist/wow.css'), 'utf8'));
+  expect(full.length).toBeGreaterThan(20);
+  expect(keyframes(parts.join('\n'))).toEqual(full);
+});
+
+test.describe('elements added later', () => {
+  const add = (page) => page.evaluate(() => {
+    document.body.insertAdjacentHTML('afterbegin', '<p><i id="late" class="wow fadeIn" style="display: block; height: 50px"></i></p>');
+  });
+
+  test('are picked up', async ({ page }) => {
+    await setup(page, '');
+    await add(page);
+    await settle(page);
+    await expectRevealed(page, ['late']);
+  });
+
+  test('need sync() when live is off', async ({ page }) => {
+    await setup(page, '', { live: false });
+    await add(page);
+    await settle(page);
+    expect(await revealed(page)).toEqual([]);
+    await page.evaluate(() => window.wow.sync());
+    await settle(page);
+    await expectRevealed(page, ['late']);
+  });
+
+  test('are still revealed after being moved', async ({ page }) => {
+    await setup(page, `${GAP}<div id="a" class="wow fadeIn" ${BOX}></div>`);
+    await page.evaluate(() => document.body.prepend(document.querySelector('#a')));
+    await settle(page);
+    await expectRevealed(page, ['a']);
+  });
+});
+
+test.describe('scroll container', () => {
+  const feed = `${GAP}<div id="feed" style="height: 200px; overflow: auto">
+    <div id="a" class="wow fadeIn" ${BOX}></div>
+    <div style="height: 1000px"></div>
+    <div id="b" class="wow fadeIn" ${BOX}></div>
+  </div>${GAP}`;
+
+  test('reveals when both the container and the element are in view', async ({ page }) => {
+    await setup(page, feed, { scrollContainer: '#feed', offset: 20 });
+    expect(await revealed(page)).toEqual([]);
+    await scrollTo(page, '#feed');
+    await expectRevealed(page, ['a']);
+    await page.evaluate(() => { document.querySelector('#feed').scrollTop = 9999; });
+    await settle(page);
+    await expectRevealed(page, ['a', 'b']);
+  });
+
+  test('picks up elements added to it, and leaves the options alone', async ({ page }) => {
+    await setup(page, '<div id="feed" style="height: 200px; overflow: auto"></div>', { scrollContainer: '#feed' });
+    await page.evaluate(() => {
+      document.querySelector('#feed').innerHTML = '<div id="late" class="wow fadeIn" style="height: 50px"></div>';
+    });
+    await settle(page);
+    await expectRevealed(page, ['late']);
+    expect(await page.evaluate(() => {
+      const options = { scrollContainer: '#feed' };
+      new WOW(options).init();
+      new WOW(options).init();
+      return options;
+    })).toEqual({ scrollContainer: '#feed' });
+  });
+});
+
+test('stops, shows later elements right away, and can resume', async ({ page }) => {
+  await setup(page, `${GAP}<div id="a" class="wow fadeIn" ${BOX}></div>`);
+  await page.evaluate(() => {
+    window.wow.stop();
+    document.body.insertAdjacentHTML('beforeend', '<div id="late" class="wow fadeIn" style="height: 50px"></div>');
+  });
+  await scrollTo(page, '#a');
+  expect(await revealed(page)).toEqual([]);
+  await expect(page.locator('#late')).toHaveAttribute('data-wow-state', 'shown');
+  await page.evaluate(() => window.wow.start());
+  await settle(page);
+  await expectRevealed(page, ['a']);
+});
+
+test.describe('destroy()', () => {
+  test('shows waiting elements, and ignores new ones', async ({ page }) => {
+    await setup(page, `${GAP}<div id="a" class="wow fadeIn" ${BOX}></div>`);
+    await page.evaluate(() => {
+      window.wow.destroy();
+      document.body.insertAdjacentHTML('afterbegin', '<div id="late" class="wow fadeIn" style="height: 50px"></div>');
+    });
+    await scrollTo(page, '#a');
+    await expect(page.locator('#a')).toHaveAttribute('data-wow-state', 'shown');
+    await expect(page.locator('#a')).toHaveClass('wow fadeIn');
+    await expect(page.locator('#late')).toHaveCSS('opacity', '0');
+    expect(await revealed(page)).toEqual([]);
+  });
+
+  test('makes room for a new instance', async ({ page }) => {
+    await setup(page, `${GAP}<div id="a" class="wow fadeIn" ${BOX}></div>`);
+    await page.evaluate(() => {
+      window.wow.destroy();
+      window.wow = new WOW({ callback: (box) => window.revealed.push(`new ${box.id}`) }).init();
+    });
+    await expect(page.locator('#a')).toHaveCSS('opacity', '0');
+    await scrollTo(page, '#a');
+    await expectRevealed(page, ['new a']);
+  });
+
+  test('cancels init() when the page is not ready yet', async ({ page }) => {
+    await setup(page, '<div id="a" class="box"></div>');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'readyState', { value: 'loading', configurable: true });
+      const wow = new WOW({ boxClass: 'box', callback: (box) => window.revealed.push(box.id) }).init();
+      wow.destroy();
+      document.dispatchEvent(new Event('DOMContentLoaded'));
+    });
+    await settle(page);
+    expect(await revealed(page)).toEqual([]);
+  });
+});
+
+test.describe('environments', () => {
+  for (const device of ['iPhone', 'Macintosh']) {
+    test.describe(device, () => {
+      test.use({ userAgent: device });
+
+      test('shows everything right away when mobile is off', async ({ page }) => {
+        await page.evaluate(() => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }));
+        await setup(page, `${GAP}<div id="a" class="wow fadeIn" ${BOX}></div>`, { mobile: false });
+        expect(await revealed(page)).toEqual([]);
+        await expect(page.locator('#a')).toHaveAttribute('data-wow-state', 'shown');
+      });
+    });
+  }
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('shows everything', async ({ page }) => {
+      await page.setContent(`<style>${await readFile(path('dist/wow.css'), 'utf8')}</style><div class="wow">Hello</div>`);
+      await expect(page.locator('.wow')).toHaveCSS('opacity', '1');
+    });
+  });
+
+  test('respects reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await setup(page, `<div id="a" class="wow fadeIn" ${BOX} data-wow-duration="60s" data-wow-delay="60s" data-wow-iteration="infinite"></div>`);
+    await expect(page.locator('#a')).toHaveClass('wow fadeIn');
+    await expect(page.locator('#a')).toHaveCSS('opacity', '1');
+  });
+
+  test('can be loaded on a server, as a module or with require()', async () => {
+    const module = await import('wowjs');
+    const required = createRequire(import.meta.url)('wowjs');
+    expect(module.default).toBe(module.WOW);
+    expect(typeof new module.WOW().init).toBe('function');
+    expect(typeof new required.WOW().init).toBe('function');
+  });
+});
+
+test('every animation in the README exists', async ({ page }) => {
+  const section = (await readFile(path('README.md'), 'utf8')).split('## Animations')[1].split('\n## ')[0];
+  const names = [...section.matchAll(/`([a-zA-Z]+)`/g)].map((match) => match[1]);
+  expect(names.length).toBeGreaterThan(30);
+  await setup(page, names.map((name) => `<div id="${name}" class="animated ${name}" style="animation-duration: 60s"></div>`).join(''));
+  const missing = await page.evaluate((names) => names.filter((name) => (
+    document.getElementById(name).getAnimations().length === 0
+  )), names);
+  expect(missing).toEqual([]);
+});
+
+test('stays small', async () => {
+  expect(gzipSync(await readFile(path('dist/wow.min.js'))).length).toBeLessThan(2048);
+  expect(gzipSync(await readFile(path('dist/wow.min.css'))).length).toBeLessThan(2048);
+});

@@ -1,213 +1,269 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-  <title>Reveal Animations When Scrolling — WOW.js</title>
-  <meta name="description" content="WOW.js is a JavaScript plugin that reveals animations when you scroll. Very Animate.css Friend.">
-  <meta name="viewport" content="initial-scale=1.0">
   <meta charset="utf-8">
-  <!-- Le HTML5 shim, for IE6-8 support of HTML5 elements -->
-    <!--[if lt IE 9]>
-    <script src="http://html5shim.googlecode.com/svn/trunk/html5.js"></script>
-    <![endif]-->
-    <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
-    <link rel="icon" href="/favicon.ico" type="image/x-icon"><!-- Styles -->
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/libs/animate.css">
-    <link rel="author" href="https://plus.google.com/u/0/105983066516923168596/posts"/>
-  </head>
-  <body>
-    <div class="content">
-      <div class="container-gray">
-        <div class="container">
-          <div class="row small center wow fadeInDown top__element" data-wow-delay="0.5s">
-            <div class="span2 offset1"><a href="http://www.materialup.com/chat" target="_blank">Live demo</a></div>
-            <div class="span2"><a href="docs.html">How to use? </a></div>
-            <div class="span2"> <a href="#pricing" style="color: #eb3980;">Pricing</a></div>
-            <div class="span2">	<a target="_blank" href="https://github.com/matthieua/WOW">Github</a></div>
-            <div class="span2">	<a target="_blank" href="https://twitter.com/dellacm" title="Matt Dellac">@dellacm </a></div>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WOW.js demo: reveal animations on scroll</title>
+  <meta name="description" content="A live demo of WOW.js. Scroll down, and things show up.">
+  <link rel="stylesheet" href="dist/wow.css">
+  <link rel="stylesheet" href="css/demo.css">
+</head>
+<body>
+
+  <header class="hero">
+    <nav class="bar">
+      <strong>WOW.js</strong>
+      <a href="#playground">Playground</a>
+      <a href="https://github.com/dellacmatt/WOW">GitHub</a>
+    </nav>
+
+    <h1 class="letters">
+      <span class="sr-only">WOW</span>
+      <svg viewBox="0 0 1160 330" aria-hidden="true" focusable="false">
+        <g class="wow bounceInDown" data-wow-duration="1.1s">
+          <path fill="#ffe11a" d="M10 15h100l40 180 40-180h80l40 180 40-180h100l-90 300H250l-20-95-20 95H100z"/>
+        </g>
+        <g class="wow bounceInUp" data-wow-duration="1.1s" data-wow-delay=".15s">
+          <circle cx="580" cy="165" r="150" fill="#ff5a3c"/>
+          <circle cx="580" cy="165" r="56" fill="#1f2fe0"/>
+        </g>
+        <g class="wow bounceInDown" data-wow-duration="1.1s" data-wow-delay=".3s">
+          <path fill="#ffffff" d="M700 15h100l40 180 40-180h80l40 180 40-180h100l-90 300H940l-20-95-20 95H790z"/>
+        </g>
+      </svg>
+    </h1>
+
+    <div class="hero-foot">
+      <p class="lede wow fadeInUp" data-wow-delay=".6s">Scroll down, and things show up. Add a class to any element and WOW.js plays its animation when it comes into view. No dependencies.</p>
+      <div class="install wow fadeInUp" data-wow-delay=".8s">
+        <code id="install-code">npm install wowjs</code>
+        <button type="button" data-copy="install-code">Copy</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="act act--yellow">
+      <div class="act-text">
+        <h2>Come in from the side</h2>
+        <p>The first class marks the element, the second one picks the animation.</p>
+        <pre><code>&lt;div class="wow slideInRight"&gt;</code></pre>
+      </div>
+      <div class="act-stage">
+        <div class="shape shape--half wow slideInRight"></div>
+      </div>
+    </section>
+
+    <section class="act act--white act--flip">
+      <div class="act-text">
+        <h2>One after the other</h2>
+        <p>Delay each element a little more than the last.</p>
+        <pre><code>&lt;div class="wow zoomIn" data-wow-delay="0.4s"&gt;</code></pre>
+      </div>
+      <div class="act-stage trio">
+        <div class="shape shape--dot wow zoomIn"></div>
+        <div class="shape shape--dot wow zoomIn" data-wow-delay=".2s"></div>
+        <div class="shape shape--dot wow zoomIn" data-wow-delay=".4s"></div>
+      </div>
+    </section>
+
+    <section class="act act--coral">
+      <div class="act-text">
+        <h2>Never stop</h2>
+        <p>Set how long it takes and how often it repeats.</p>
+        <pre><code>&lt;div class="wow pulse" data-wow-duration="1.2s"
+     data-wow-iteration="infinite"&gt;</code></pre>
+      </div>
+      <div class="act-stage">
+        <div class="shape shape--ring wow pulse" data-wow-duration="1.2s" data-wow-iteration="infinite"></div>
+      </div>
+    </section>
+
+    <section class="act act--ink act--flip">
+      <div class="act-text">
+        <h2>Make them wait</h2>
+        <p>With an offset, nothing happens until the element is well inside of the window.</p>
+        <pre><code>&lt;div class="wow flipInX" data-wow-offset="250"&gt;</code></pre>
+      </div>
+      <div class="act-stage">
+        <div class="shape shape--bars wow flipInX" data-wow-offset="250"><i></i><i></i><i></i></div>
+      </div>
+    </section>
+
+    <section class="mosaic-section">
+      <div class="wrap">
+        <h2>Or all at once</h2>
+        <p>Every tile is a separate element with its own animation and delay. They were added by a script after the page loaded, and WOW.js noticed.</p>
+      </div>
+      <div id="mosaic" class="mosaic" aria-hidden="true"></div>
+      <div class="wrap">
+        <button type="button" class="button" id="more">Add more tiles</button>
+      </div>
+    </section>
+
+    <section class="playground" id="playground">
+      <div class="wrap">
+        <h2>Try it yourself</h2>
+        <div class="play-grid">
+          <form id="controls" class="controls">
+            <label>Animation
+              <select name="animation">
+                <optgroup label="Entrances">
+                  <option>blurIn</option>
+                  <option>bounceInLeft</option>
+                  <option>fadeInUp</option>
+                  <option>flipInY</option>
+                  <option selected>jackInTheBox</option>
+                  <option>lightSpeedIn</option>
+                  <option>rollIn</option>
+                  <option>rotateIn</option>
+                  <option>slideInUp</option>
+                  <option>zoomInDown</option>
+                </optgroup>
+                <optgroup label="Attention">
+                  <option>bounce</option>
+                  <option>heartBeat</option>
+                  <option>jello</option>
+                  <option>rubberBand</option>
+                  <option>swing</option>
+                  <option>tada</option>
+                  <option>wobble</option>
+                </optgroup>
+              </select>
+            </label>
+            <label>Duration <output name="durationText"></output>
+              <input type="range" name="duration" min="0.2" max="4" step="0.2" value="1">
+            </label>
+            <label>Delay <output name="delayText"></output>
+              <input type="range" name="delay" min="0" max="2" step="0.2" value="0">
+            </label>
+            <label>Repeat <output name="iterationText"></output>
+              <input type="range" name="iteration" min="1" max="5" step="1" value="1">
+            </label>
+            <button type="submit" class="button">Play</button>
+          </form>
+          <div class="play-result">
+            <div id="stage" class="stage"></div>
+            <div class="snippet">
+              <pre><code id="snippet"></code></pre>
+              <button type="button" data-copy="snippet">Copy</button>
+            </div>
           </div>
         </div>
       </div>
-      <div class="container-white">
-        <div class="container">
-          <div class="row">
-            <div class="span12 center"><img src="img/wow-logo.jpg" height="177" data-wow-iteration="3" data-wow-duration="0.15s" class="wow pulse">
-              <h2 data-wow-duration="0.5s" class="wow bounceInDown">
-                Reveal Animations When You Scroll. Very <a target="_blank" href="http://daneden.github.io/animate.css/" title="Animate.css">Animate.css </a>Friend :-)
-                <br>
-                Easily customize animation settings: style, delay, length, offset, iterations...
-              </h2>
-            </div>
-          </div>
+    </section>
+
+    <section class="container-section">
+      <div class="wrap container-grid">
+        <div>
+          <h2>Scroll inside, too</h2>
+          <p>Point WOW.js at any scrolling element and it follows that one instead of the window.</p>
+          <pre><code>new WOW({
+  scrollContainer: '#feed'
+}).init();</code></pre>
         </div>
+        <div id="feed" class="feed" tabindex="0" role="region" aria-label="Scrolling container example"></div>
       </div>
-      <div class="container-white">
-        <div class="container circles">
-          <div class="row">
-            <div data-wow-delay="0.5s" class="span3 wow rollIn">
-              <p class="circle bg-green">such easy</p>
-            </div>
-            <div data-wow-delay="0.5s" class="span3 wow bounceInDown center"><img src="img/wow-1.gif" height="200" class="wow"></div>
-            <div data-wow-delay="0.5s" class="span3 wow lightSpeedIn">
-              <p class="circle bg-yellow">very JS	</p>
-            </div>
-          </div>
-          <div class="row">
-            <div class="span3 wow rollIn center"><img src="img/wow-3.gif" height="200"></div>
-            <div data-wow-iteration="5" data-wow-duration="0.15s" class="span3 wow pulse">
-              <p class="circle bg-blue">WOW		</p>
-            </div>
-            <div class="span3 wow bounceInRight center"><img src="img/wow-12.gif" height="200"></div>
-          </div>
-          <div class="row">
-            <div class="span3 wow bounceInLeft">
-              <p class="circle bg-red">no jquery</p>
-            </div>
-            <div class="span3 wow flipInX center"><img src="img/wow-2.gif" height="200"></div>
-            <div class="span3 wow bounceInRight">
-              <p class="circle bg-purple">many anims	</p>
-            </div>
-          </div>
-          <div class="row">
-            <div class="span3 wow rollIn center"><img src="img/wow-5.gif" height="200"></div>
-            <div data-wow-iteration="5" data-wow-duration="0.15s" class="span3 wow shake">
-              <p class="circle bg-yellow">aint joke</p>
-            </div>
-            <div data-wow-iteration="2" class="span3 wow swing center">	<img src="img/wow-6.gif" height="200"></div>
-          </div>
-          <div class="row">
-            <div class="span3 wow rollIn">
-              <p class="circle bg-purple">how small</p>
-            </div>
-            <div data-wow-delay="0.5s" class="span3 wow bounceInUp center"><img src="img/wow-10.gif" height="200"></div>
-            <div data-wow-delay="0.5s" data-wow-duration="0.15s" class="span3 wow lightSpeedIn">
-              <p class="circle bg-green">3 kb only	</p>
-            </div>
-          </div>
-          <div class="row">
-            <div class="span3 wow rollIn center"><img src="img/wow-7.gif" height="200"></div>
-            <div data-wow-iteration="5" data-wow-duration="0.25s" class="span3 wow pulse">
-              <p class="circle bg-blue">just scroll</p>
-            </div>
-            <div class="span3 wow lightSpeedIn center"><img src="img/wow-9.gif" height="200"></div>
-          </div>
-          <div class="row">
-            <div data-wow-iteration="5" data-wow-duration="0.15s" class="span3 wow bounce">
-              <p class="circle bg-yellow">reveal now</p>
-            </div>
-            <div class="span3 wow bounceInUp center"><img src="img/wow-8.gif" height="200"></div>
-            <div class="span3 wow bounceInRight">
-              <p class="circle bg-red">so impress</p>
-            </div>
-          </div>
-          <div class="row">
-            <div class="span3 wow rollIn center"><img src="img/wow-4.gif" height="200"></div>
-            <div data-wow-iteration="5" data-wow-duration="0.15s" class="span3 wow flip">
-              <p class="circle bg-green">WOW</p>
-            </div>
-            <div class="span3 wow bounceInRight center"><img src="img/wow-11.gif" height="200"></div>
-          </div>
-          <div class="row">
-            <div data-wow-delay="0.5s" class="span3 wow rollIn">
-              <p class="circle bg-red">no jquery?!</p>
-            </div>
-            <div data-wow-delay="1s" class="span3 wow bounceInDown center"><img src="img/grumpy.gif" height="200"></div>
-            <div data-wow-delay="1.5s" class="span3 wow bounceInRight">
-              <p class="circle bg-purple">that sucks!	</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="container-white">
-        <div class="container">
-          <div class="row">
-            <div class="span12 center">
-              <h2>Brought to you by <a href="http://www.uplabs.com/" target="_blank">UpLabs</a>:</h2>
-              <p>
-                <div class="wow zoomIn" data-wow-duration="1s" data-wow-offset="100">
-                  <div class="wow tada" data-wow-delay="1s" data-wow-duration="1s">
-                    <div class="wow rubberBand" data-wow-delay="2000ms" data-wow-duration="1s">
-                      <div class="wow pulse" data-wow-delay="300ms" data-wow-iteration="infinite" data-wow-duration="2s">
-                        <a href="http://www.uplabs.com/" title="Daily Resources for designers & coders - UpLabs" target="_blank">
-                          <img src="img/uplabs.png" alt="UpLabs" class="center" >
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                </p>
-              </div>
-              <div class="span12 center">
-                <h2>Commercial license:</h2>
-                <p>
-                  If you want to use WOW.js to develop commercial sites, themes, projects, and applications, the Commercial license is the appropriate license. With this option, your source code is kept proprietary. <a href="http://www.uplabs.com/market/license" target="_blank">Read more about UpLabs commercial licensing</a>.
-                </p>
-                <p>
-                  Once purchased <a href="http://www.site.uplabs.com/posts/wow-js-commercial" target="_blank">on UpLabs</a>, you’ll receive a commercial license PDF and be all set to use WOW.js in your commercial applications.
-                </p>
-                <a name="pricing"></a>
-                <div class="row">
-                  <div class="span6 center">
-                    <div class="pricing pricing--single">
-                      <a href="http://www.uplabs.com/posts/wow-js-commercial?utm_source=wow&utm_medium=pricing&utm_campaign=wow" target="_blank">
-                        <span class="pricing-title">WOW.js Commercial</span>
-                        <span class="pricing-name">Developer</span>
-                        <span class="pricing-type">License</span>
-                        <span class="pricing-description">For 1 Project</span>
-                        <span class="price">$29</span>
-                      </a>
-                    </div>
-                  </div>
-                  <div class="span6 center">
-                    <div class="pricing pricing--extended">
-                    <a href="http://www.uplabs.com/posts/wow-js-commercial?utm_source=wow&utm_medium=pricing&utm_campaign=wow
-" target="_blank">
-                      <span class="pricing-title">WOW.js Commercial</span>
-                      <span class="pricing-name">Team</span>
-                      <span class="pricing-type">License</span>
-                      <span class="pricing-description">For Unlimited Projects</span>
-                      <span class="price">$99</span>
-                      </a>
-                    </div>
-                  </div>
-                </div>
-                <div class="span12 center">
-                  <h2>Checkout my other projects!</h2>
-                  <p>
-                    <a target="_blank" href="http://www.uplabs.com/" >* UpLabs *</a><br>
-                    <a target="_blank" href="http://materialpalette.com/" >* Material Palette *</a><br>
-                    <a target="_blank" href="https://www.fliplingo.com/" >* Fliplingo *</a>
-                  </p>
-                </div>
-                <div class="span12 center">
-                  <h2>Installing WOW.js takes only seconds: <a href="docs.html">Read the documentation</a></h2>
-                  <p class="small">Developed by <a href="http://mynameismatthieu.com" title="Matt Dellac" target="_blank">Matt Dellac</a> &ndash;
-                    Initiated & Designed by <a target="_blank" href="http://www.webalys.com/" title="Webalys - Free Resources for Designers">Webalys</a>
-                  </p>
-                  <p class="small">
-                    Contributed by <a href="http://attilaolah.eu/" title="Attila Oláh" target="_blank">Attila Oláh</a>
-                  </p>
-                  <p class="small">CSS animations powered by  <a href="https://github.com/matthieua/WOW">WOW.js </a>and <a href="https://daneden.me/animate" target="_blank" title="Animate.css">Animate.css</a></p><br><br>
-                </div>
+    </section>
+  </main>
 
-              </div>
-            </div>
-          </div>
-        </div>
-      </body>
-      <!-- Wow -->
-      <script src="dist/wow.min.js"></script>
-      <script>
-       new WOW().init();
-     </script>
-     <script>
-       (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
-       (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
-       m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
-       })(window,document,'script','//www.google-analytics.com/analytics.js','ga');
+  <footer class="footer">
+    <div class="wrap">
+      <p class="footer-line wow tada" data-wow-delay=".3s">That's it. Go make something move.</p>
+      <p><a href="https://github.com/dellacmatt/WOW">Read the docs on GitHub</a></p>
+      <p>Made by <a href="https://dellac.io">Matt Dellac</a>, <a href="https://x.com/MattDellac">@MattDellac</a></p>
+    </div>
+  </footer>
 
-       ga('create', 'UA-45901861-2', 'auto');
-       ga('send', 'pageview');
+  <p class="counter" id="counter" aria-hidden="true"><b>0</b> revealed</p>
 
-     </script>
+  <script src="dist/wow.js"></script>
+  <script>
+    (function() {
+      function byId(id) { return document.getElementById(id); }
 
-    </html>
+      // The callback runs each time something is revealed.
+      var revealed = 0;
+      function count() {
+        byId('counter').querySelector('b').textContent = ++revealed;
+      }
+
+      new WOW({ callback: count }).init();
+
+      // Mosaic: new tiles are picked up automatically.
+      var effects = ['zoomIn', 'flipInY', 'rotateIn', 'bounceIn', 'flipInX', 'rollIn'];
+      var tiles = 0;
+      function addTiles(total) {
+        var fragment = document.createDocumentFragment();
+        for (var i = 0; i < total; i++, tiles++) {
+          var tile = document.createElement('div');
+          tile.className = 'tile tile--' + (tiles * 7 + Math.floor(tiles / 8) * 3) % 10 +
+            ' wow ' + effects[(tiles * 5 + Math.floor(tiles / 8)) % effects.length];
+          tile.setAttribute('data-wow-delay', (i % 8) * 0.07 + 's');
+          fragment.appendChild(tile);
+        }
+        byId('mosaic').appendChild(fragment);
+      }
+      addTiles(32);
+      byId('more').onclick = function() { addTiles(16); };
+
+      // Playground: replace the element, so that WOW.js sees a new one.
+      var form = byId('controls');
+      var fields = form.elements;
+      function update() {
+        fields.durationText.value = fields.duration.value + 's';
+        fields.delayText.value = fields.delay.value + 's';
+        fields.iterationText.value = fields.iteration.value + '×';
+
+        var box = document.createElement('div');
+        box.className = 'wow ' + fields.animation.value;
+        if (fields.duration.value !== '1') {
+          box.setAttribute('data-wow-duration', fields.duration.value + 's');
+        }
+        if (fields.delay.value !== '0') {
+          box.setAttribute('data-wow-delay', fields.delay.value + 's');
+        }
+        if (fields.iteration.value !== '1') {
+          box.setAttribute('data-wow-iteration', fields.iteration.value);
+        }
+        byId('snippet').textContent = box.outerHTML;
+
+        box.className += ' play-box';
+        byId('stage').innerHTML = '';
+        byId('stage').appendChild(box);
+      }
+      form.oninput = update;
+      form.onsubmit = function(event) {
+        event.preventDefault();
+        update();
+      };
+      update();
+
+      // Scroll container, with its own instance.
+      var feed = byId('feed');
+      for (var i = 0; i < 14; i++) {
+        var row = document.createElement('div');
+        row.className = 'feed-row feed-wow ' + (i % 2 ? 'fadeInRight' : 'fadeInLeft');
+        row.textContent = i + 1;
+        feed.appendChild(row);
+      }
+      new WOW({ boxClass: 'feed-wow', scrollContainer: '#feed', offset: 30, callback: count }).init();
+
+      // Copy buttons.
+      Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function(button) {
+        button.onclick = function() {
+          function say(text) {
+            button.textContent = text;
+            setTimeout(function() { button.textContent = 'Copy'; }, 1500);
+          }
+          if (!navigator.clipboard) {
+            return say('Not available');
+          }
+          navigator.clipboard.writeText(byId(button.getAttribute('data-copy')).textContent)
+            .then(function() { say('Copied'); }, function() { say('Not available'); });
+        };
+      });
+    })();
+  </script>
+</body>
+</html>

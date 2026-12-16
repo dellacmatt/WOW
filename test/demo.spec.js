@@ -39,6 +39,16 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
   });
 }
 
+test('the demo copies the prompt for AI assistants', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } });
+  });
+  await open(page);
+  await page.click('[data-copy=ai-prompt]');
+  await expect(page.locator('[data-copy=ai-prompt]')).toHaveText('Copied');
+  expect(await page.evaluate(() => window.copied)).toContain('npm install wowjs');
+});
+
 test('the demo works with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = await open(page);

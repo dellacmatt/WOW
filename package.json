@@ -1,6 +1,6 @@
 {
   "name": "wowjs",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Reveal CSS animations as you scroll down a page. No dependencies.",
   "keywords": [
     "scroll",
@@ -67,7 +67,9 @@
     "./css/*": "./dist/css/*"
   },
   "files": [
-    "dist"
+    "dist",
+    "llms.txt",
+    "RECIPES.md"
   ],
   "sideEffects": [
     "*.css",

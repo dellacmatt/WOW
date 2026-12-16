@@ -48,6 +48,23 @@ Then add the `wow` class and the name of an animation:
 <section class="wow slideInRight">World</section>
 ```
 
+Or start from a template on StackBlitz: [plain HTML](https://stackblitz.com/github/dellacmatt/WOW/tree/main/starters/html),
+[React](https://stackblitz.com/github/dellacmatt/WOW/tree/main/starters/react) or
+[Vue](https://stackblitz.com/github/dellacmatt/WOW/tree/main/starters/vue). The [recipes](RECIPES.md) have
+complete examples to copy.
+
+### With an AI assistant
+
+Most AI models remember version 1. Give yours the [guide for version 2](https://dellacmatt.github.io/WOW/llms.txt),
+or use the "Copy prompt for AI" button on the [demo page](https://dellacmatt.github.io/WOW/).
+Coding agents can install it as a skill:
+
+```bash
+npx skills add dellacmatt/WOW
+```
+
+The guide is also in the npm package, as `node_modules/wowjs/llms.txt`.
+
 ## Animations
 
 | | |

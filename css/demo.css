@@ -160,6 +160,8 @@ button:hover { background: var(--coral); }
 
 .install { display: flex; align-items: center; background: var(--ink); }
 .install code { padding: 0 20px; }
+.ask { color: var(--white); background: var(--ink); }
+.ask:hover { color: var(--ink); }
 
 /* Acts, one idea each */
 h2 .word { display: inline-block; }

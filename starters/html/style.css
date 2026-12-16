@@ -1,0 +1,11 @@
+body { margin: 0; font: 18px/1.6 system-ui, sans-serif; color: #17202a; }
+main { max-width: 960px; margin: auto; padding: 0 24px 120px; }
+header { display: grid; place-content: center; min-height: 80vh; text-align: center; }
+h1 { margin: 0; font-size: 56px; line-height: 1.1; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.card { padding: 48px 24px; background: #ffd84d; }
+.bar { height: 16px; margin: 120px 0; background: #2f4bff; }
+
+/* Your own animation, for the bar */
+.fill { --wow-range: entry 0% cover 25%; animation-name: fill; animation-timing-function: linear; transform-origin: left; }
+@keyframes fill { from { transform: scaleX(0); } }

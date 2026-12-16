@@ -243,6 +243,44 @@ test('stops, shows later elements right away, and can resume', async ({ page }) 
   await expectRevealed(page, ['a']);
 });
 
+test.describe('destroy()', () => {
+  test('shows waiting elements, and ignores new ones', async ({ page }) => {
+    await setup(page, `${GAP}<div id="a" class="wow fadeIn" ${BOX}></div>`);
+    await page.evaluate(() => {
+      window.wow.destroy();
+      document.body.insertAdjacentHTML('afterbegin', '<div id="late" class="wow fadeIn" style="height: 50px"></div>');
+    });
+    await scrollTo(page, '#a');
+    await expect(page.locator('#a')).toHaveCSS('visibility', 'visible');
+    await expect(page.locator('#a')).toHaveClass('wow fadeIn');
+    await expect(page.locator('#late')).toHaveCSS('visibility', 'hidden');
+    expect(await revealed(page)).toEqual([]);
+  });
+
+  test('makes room for a new instance', async ({ page }) => {
+    await setup(page, `${GAP}<div id="a" class="wow fadeIn" ${BOX}></div>`);
+    await page.evaluate(() => {
+      window.wow.destroy();
+      window.wow = new WOW({ callback: (box) => window.revealed.push(`new ${box.id}`) }).init();
+    });
+    await expect(page.locator('#a')).toHaveCSS('visibility', 'hidden');
+    await scrollTo(page, '#a');
+    await expectRevealed(page, ['new a']);
+  });
+
+  test('cancels init() when the page is not ready yet', async ({ page }) => {
+    await setup(page, '<div id="a" class="box"></div>');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'readyState', { value: 'loading', configurable: true });
+      const wow = new WOW({ boxClass: 'box', callback: (box) => window.revealed.push(box.id) }).init();
+      wow.destroy();
+      document.dispatchEvent(new Event('DOMContentLoaded'));
+    });
+    await settle(page);
+    expect(await revealed(page)).toEqual([]);
+  });
+});
+
 test.describe('environments', () => {
   for (const device of ['iPhone', 'Macintosh']) {
     test.describe(device, () => {

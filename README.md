@@ -131,7 +131,14 @@ In Vue, do the same before `createApp(App).mount('#app')`. See the full
 [here](https://dellacmatt.github.io/WOW/examples/vue.html).
 
 With server-side rendering, start it in code that only runs in the browser, such
-as an effect in your root layout.
+as an effect in your root layout. Clean up with `destroy()`:
+
+```jsx
+useEffect(() => {
+  const wow = new WOW().init();
+  return () => wow.destroy();
+}, []);
+```
 
 ## Options
 
@@ -156,6 +163,7 @@ new WOW({ offset: 100, mobile: false }).init();
 | `init()` | Starts once the page is ready |
 | `stop()` | Stops animating. Elements added afterwards are shown without an animation |
 | `start()` | Resumes after `stop()` |
+| `destroy()` | Stops for good and lets go of the page. Elements still waiting are shown without an animation |
 | `sync()` | Looks for new elements, when `live` is off |
 
 ## Browsers

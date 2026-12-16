@@ -24,6 +24,8 @@ export declare class WOW {
   start(): void;
   /** Stop animating. Elements added later are shown without an animation. */
   stop(): void;
+  /** Stop for good and let go of the page. Waiting elements are shown without an animation. */
+  destroy(): void;
   /** Look for new elements. Only needed when `live` is off. */
   sync(): void;
   /** Show an element and play its animation. */

@@ -39,6 +39,7 @@ export class WOW {
   #shown = new WeakSet();
   #running = false;
   #containerSeen = false;
+  #onReady = () => this.start();
 
   constructor(options = {}) {
     this.config = { ...DEFAULTS };
@@ -52,7 +53,7 @@ export class WOW {
   /** Start once the page is ready. */
   init() {
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => this.start(), { once: true });
+      document.addEventListener('DOMContentLoaded', this.#onReady, { once: true });
     } else {
       this.start();
     }
@@ -93,10 +94,28 @@ export class WOW {
    * animation, instead of staying hidden by the stylesheet.
    */
   stop() {
+    document.removeEventListener('DOMContentLoaded', this.#onReady);
     this.#running = false;
     this.#containerObserver?.disconnect();
     this.#boxObservers.forEach((observer) => observer.disconnect());
     this.#boxObservers.clear();
+  }
+
+  /**
+   * Stop for good and let go of the page. Elements still waiting to be revealed
+   * are shown without an animation.
+   */
+  destroy() {
+    this.stop();
+    this.#mutationObserver?.disconnect();
+    this.#mutationObserver = null;
+    for (const box of this.#find(document)) {
+      if (this.#tracked.has(box) && !this.#shown.has(box)) {
+        this.#shown.add(box);
+        box.style.visibility = 'visible';
+        box.style.animationName = '';
+      }
+    }
   }
 
   /** Look for new elements. Only needed when the `live` option is off. */

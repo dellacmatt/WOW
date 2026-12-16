@@ -1,8 +1,21 @@
-/*! WOW.js 2.0.0 | GPL-3.0-only | https://github.com/dellacmatt/WOW */
-/* src/wow.css */
+/*! WOW.js 2.0.0-beta.1 | MIT | https://github.com/dellacmatt/WOW */
+/* src/css/base.css */
 @media (scripting: enabled) {
-  :where(.wow) {
-    visibility: hidden;
+  :where(.wow:not([data-wow-state])) {
+    opacity: 0;
+  }
+  .wow:not([data-wow-state], [data-wow-scrub]) {
+    animation: wow-failsafe 1ms var(--wow-failsafe, 4s) forwards;
+  }
+  @supports not (animation-timeline: view()) {
+    .wow[data-wow-scrub]:not([data-wow-state]) {
+      animation: wow-failsafe 1ms var(--wow-failsafe, 4s) forwards;
+    }
+  }
+}
+@keyframes wow-failsafe {
+  to {
+    opacity: 1;
   }
 }
 :where(.animated) {
@@ -16,6 +29,34 @@
     animation-iteration-count: 1 !important;
   }
 }
+@supports (animation-timeline: view()) {
+  :where([data-wow-scrub]) {
+    opacity: 1;
+    animation-duration: auto;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: var(--wow-range, entry 0% cover 40%);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-wow-scrub]) {
+      animation: none !important;
+    }
+  }
+}
+@media print {
+  .wow,
+  .animated,
+  [data-wow-state] {
+    animation: none !important;
+  }
+  .wow:not([data-wow-state=shown]),
+  [data-wow-state=waiting] {
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
+
+/* src/css/fade.css */
 @keyframes wow-fade {
   from {
     opacity: 0;
@@ -37,6 +78,17 @@
 :where(.fadeInRight) {
   --wow-x: var(--wow-distance, 48px);
 }
+@keyframes wow-blur {
+  from {
+    opacity: 0;
+    filter: blur(24px);
+  }
+}
+:where(.blurIn) {
+  animation-name: wow-blur;
+}
+
+/* src/css/slide.css */
 @keyframes wow-slide {
   from {
     transform: translate(var(--wow-x, 0), var(--wow-y, 0));
@@ -58,6 +110,8 @@
 :where(.slideInRight) {
   --wow-x: 100%;
 }
+
+/* src/css/zoom.css */
 @keyframes wow-zoom {
   from {
     opacity: 0;
@@ -83,6 +137,8 @@
 :where(.zoomInRight) {
   --wow-x: 100%;
 }
+
+/* src/css/bounce.css */
 @keyframes wow-bounce-in {
   0% {
     opacity: 0;
@@ -134,6 +190,8 @@
 :where(.bounceInRight) {
   --wow-dx: 1;
 }
+
+/* src/css/turn.css */
 @keyframes wow-flip-x {
   0% {
     opacity: 0;
@@ -207,12 +265,6 @@
     transform-origin: center bottom;
   }
 }
-@keyframes wow-blur {
-  from {
-    opacity: 0;
-    filter: blur(24px);
-  }
-}
 :where(.flipInX) {
   animation-name: wow-flip-x;
 }
@@ -232,9 +284,8 @@
 :where(.jackInTheBox) {
   animation-name: wow-jack;
 }
-:where(.blurIn) {
-  animation-name: wow-blur;
-}
+
+/* src/css/attention.css */
 @keyframes wow-bounce {
   0%, 20%, 53%, 80%, 100% {
     transform: none;
@@ -392,3 +443,5 @@
 :where(.heartBeat) {
   animation-name: wow-heart-beat;
 }
+
+/* src/wow.css */

@@ -1,0 +1,28 @@
+import type { ObjectDirective, Plugin } from 'vue';
+import type { WOWOptions } from 'wowjs';
+
+export interface WowSettings {
+  /** Name of the animation. Default: `'fadeIn'` */
+  animation?: string;
+  /** How long it takes, such as `'2s'`. */
+  duration?: string;
+  /** Time to wait before it starts, such as `'0.5s'`. */
+  delay?: string;
+  /** Distance from the bottom of the window, in pixels or such as `'20%'`. */
+  offset?: number | string;
+  /** How often it plays: a number or `'infinite'`. */
+  iteration?: number | string;
+  /** Follow the scroll position. */
+  scrub?: boolean;
+}
+
+/** Starts WOW.js with the app, and adds the `v-wow` directive. */
+export declare const WowPlugin: Plugin<[options?: WOWOptions]>;
+
+declare module 'vue' {
+  interface GlobalDirectives {
+    vWow: ObjectDirective<HTMLElement | SVGElement, string | WowSettings | undefined>;
+  }
+}
+
+export default WowPlugin;

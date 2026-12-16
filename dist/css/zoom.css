@@ -1,2 +1,2 @@
-/*! WOW.js 2.0.0 | MIT | https://github.com/dellacmatt/WOW */
+/*! WOW.js 2.0.1 | MIT | https://github.com/dellacmatt/WOW */
 @keyframes wow-zoom{0%{opacity:0;transform:translate(var(--wow-x, 0),var(--wow-y, 0)) scale(.3)}50%{opacity:1}}:where(.zoomIn,.zoomInUp,.zoomInDown,.zoomInLeft,.zoomInRight){animation-name:wow-zoom;animation-timing-function:cubic-bezier(.2,.8,.2,1)}:where(.zoomInUp){--wow-y: 100%}:where(.zoomInDown){--wow-y: -100%}:where(.zoomInLeft){--wow-x: -100%}:where(.zoomInRight){--wow-x: 100%}

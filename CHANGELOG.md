@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1 (2026-12-16)
+
+The code is the same as in 2.0.0. This is the first version that is published from GitHub
+Actions, so npm can show which commit it was built from.
+
 ## 2.0.0 (2026-12-16)
 
 ### Added

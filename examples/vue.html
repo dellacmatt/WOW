@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WOW.js with Vue</title>
+  <link rel="stylesheet" href="../dist/wow.css">
+  <link rel="stylesheet" href="../css/example.css">
+  <!-- In your own project, install these with npm instead. -->
+  <script type="importmap">
+    { "imports": {
+      "vue": "https://unpkg.com/vue@3/dist/vue.esm-browser.prod.js",
+      "wowjs": "../dist/wow.mjs"
+    } }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { createApp, ref } from 'vue';
+    import WOW from 'wowjs';
+
+    const App = {
+      setup() {
+        return { count: ref(12) };
+      },
+      template: `
+        <main>
+          <h1>WOW.js with Vue</h1>
+          <article v-for="number in count" :key="number" class="card wow fadeInUp">Card {{ number }}</article>
+          <button @click="count += 6">Add cards</button>
+        </main>
+      `,
+    };
+
+    // Once for the whole app. Elements rendered later are found automatically.
+    new WOW().init();
+    createApp(App).mount('#app');
+  </script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+/*
+ * WOW.js animations
+ *
+ * All selectors have no specificity, so any rule of yours wins. The animation
+ * names match the ones of animate.css 3.
+ *
+ * Custom properties, to set on any element or parent:
+ *   --wow-duration  how long the animations take (1s)
+ *   --wow-distance  how far the fadeIn* animations move (48px)
+ *   --wow-range     scroll range of data-wow-scrub (entry 0% cover 40%)
+ */
+
+/* Elements stay visible when JavaScript is turned off. */
+@media (scripting: enabled) {
+  :where(.wow) { visibility: hidden; }
+}
+
+:where(.animated) {
+  animation-duration: var(--wow-duration, 1s);
+  animation-fill-mode: both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.animated) {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Tie the animation to the scroll position. Other browsers play it as usual. */
+@supports (animation-timeline: view()) {
+  :where([data-wow-scrub]) {
+    visibility: visible;
+    animation-duration: auto;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: var(--wow-range, entry 0% cover 40%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-wow-scrub]) { animation: none !important; }
+  }
+}
+
+/* Entrances: fade */
+@keyframes wow-fade {
+  from { opacity: 0; transform: translate(var(--wow-x, 0), var(--wow-y, 0)); }
+}
+
+:where(.fadeIn, .fadeInUp, .fadeInDown, .fadeInLeft, .fadeInRight) { animation-name: wow-fade; }
+:where(.fadeInUp) { --wow-y: var(--wow-distance, 48px); }
+:where(.fadeInDown) { --wow-y: calc(var(--wow-distance, 48px) * -1); }
+:where(.fadeInLeft) { --wow-x: calc(var(--wow-distance, 48px) * -1); }
+:where(.fadeInRight) { --wow-x: var(--wow-distance, 48px); }
+
+/* Entrances: slide */
+@keyframes wow-slide {
+  from { transform: translate(var(--wow-x, 0), var(--wow-y, 0)); }
+}
+
+:where(.slideInUp, .slideInDown, .slideInLeft, .slideInRight) {
+  animation-name: wow-slide;
+  animation-timing-function: cubic-bezier(.2, .8, .2, 1);
+}
+:where(.slideInUp) { --wow-y: 100%; }
+:where(.slideInDown) { --wow-y: -100%; }
+:where(.slideInLeft) { --wow-x: -100%; }
+:where(.slideInRight) { --wow-x: 100%; }
+
+/* Entrances: zoom */
+@keyframes wow-zoom {
+  from { opacity: 0; transform: translate(var(--wow-x, 0), var(--wow-y, 0)) scale(.3); }
+  50% { opacity: 1; }
+}
+
+:where(.zoomIn, .zoomInUp, .zoomInDown, .zoomInLeft, .zoomInRight) {
+  animation-name: wow-zoom;
+  animation-timing-function: cubic-bezier(.2, .8, .2, 1);
+}
+:where(.zoomInUp) { --wow-y: 100%; }
+:where(.zoomInDown) { --wow-y: -100%; }
+:where(.zoomInLeft) { --wow-x: -100%; }
+:where(.zoomInRight) { --wow-x: 100%; }
+
+/* Entrances: bounce. --wow-dx and --wow-dy are the direction, -1, 0 or 1. */
+@keyframes wow-bounce-in {
+  0% { opacity: 0; transform: scale(.3); }
+  40% { transform: scale(1.1); }
+  60% { opacity: 1; transform: scale(.94); }
+  80% { transform: scale(1.03); }
+}
+
+@keyframes wow-bounce-from {
+  0% { opacity: 0; transform: translate(calc(var(--wow-dx, 0) * 600px), calc(var(--wow-dy, 0) * 600px)); }
+  60% { opacity: 1; transform: translate(calc(var(--wow-dx, 0) * -25px), calc(var(--wow-dy, 0) * -25px)); }
+  75% { transform: translate(calc(var(--wow-dx, 0) * 10px), calc(var(--wow-dy, 0) * 10px)); }
+  90% { transform: translate(calc(var(--wow-dx, 0) * -5px), calc(var(--wow-dy, 0) * -5px)); }
+}
+
+:where(.bounceIn) { animation-name: wow-bounce-in; }
+:where(.bounceInUp, .bounceInDown, .bounceInLeft, .bounceInRight) {
+  animation-name: wow-bounce-from;
+  animation-timing-function: cubic-bezier(.2, .6, .35, 1);
+}
+:where(.bounceInUp) { --wow-dy: 1; }
+:where(.bounceInDown) { --wow-dy: -1; }
+:where(.bounceInLeft) { --wow-dx: -1; }
+:where(.bounceInRight) { --wow-dx: 1; }
+
+/* Entrances: turn */
+@keyframes wow-flip-x {
+  0% { opacity: 0; transform: perspective(400px) rotateX(90deg); }
+  40% { transform: perspective(400px) rotateX(-20deg); }
+  60% { opacity: 1; transform: perspective(400px) rotateX(10deg); }
+  80% { transform: perspective(400px) rotateX(-5deg); }
+}
+
+@keyframes wow-flip-y {
+  0% { opacity: 0; transform: perspective(400px) rotateY(90deg); }
+  40% { transform: perspective(400px) rotateY(-20deg); }
+  60% { opacity: 1; transform: perspective(400px) rotateY(10deg); }
+  80% { transform: perspective(400px) rotateY(-5deg); }
+}
+
+@keyframes wow-rotate { from { opacity: 0; transform: rotate(-200deg); } }
+@keyframes wow-roll { from { opacity: 0; transform: translateX(-100%) rotate(-120deg); } }
+
+@keyframes wow-light-speed {
+  0% { opacity: 0; transform: translateX(100%) skewX(-30deg); }
+  60% { opacity: 1; transform: skewX(20deg); }
+  80% { transform: skewX(-5deg); }
+}
+
+@keyframes wow-jack {
+  0% { opacity: 0; transform: scale(.1) rotate(30deg); transform-origin: center bottom; }
+  50% { transform: rotate(-10deg); transform-origin: center bottom; }
+  70% { opacity: 1; transform: rotate(3deg); transform-origin: center bottom; }
+}
+
+@keyframes wow-blur { from { opacity: 0; filter: blur(24px); } }
+
+:where(.flipInX) { animation-name: wow-flip-x; }
+:where(.flipInY) { animation-name: wow-flip-y; }
+:where(.rotateIn) { animation-name: wow-rotate; }
+:where(.rollIn) { animation-name: wow-roll; }
+:where(.lightSpeedIn) { animation-name: wow-light-speed; animation-timing-function: ease-out; }
+:where(.jackInTheBox) { animation-name: wow-jack; }
+:where(.blurIn) { animation-name: wow-blur; }
+
+/* Attention */
+@keyframes wow-bounce {
+  0%, 20%, 53%, 80%, 100% { transform: none; animation-timing-function: cubic-bezier(.2, .6, .35, 1); }
+  40%, 43% { transform: translateY(-30px); animation-timing-function: cubic-bezier(.75, .05, .85, .06); }
+  70% { transform: translateY(-15px); animation-timing-function: cubic-bezier(.75, .05, .85, .06); }
+  90% { transform: translateY(-4px); }
+}
+
+@keyframes wow-flash { 25%, 75% { opacity: 0; } 0%, 50%, 100% { opacity: 1; } }
+@keyframes wow-pulse { 50% { transform: scale(1.06); } }
+
+@keyframes wow-rubber-band {
+  30% { transform: scale(1.25, .75); }
+  40% { transform: scale(.75, 1.25); }
+  50% { transform: scale(1.15, .85); }
+  65% { transform: scale(.95, 1.05); }
+  75% { transform: scale(1.05, .95); }
+}
+
+@keyframes wow-shake {
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+  20%, 40%, 60%, 80% { transform: translateX(10px); }
+}
+
+@keyframes wow-swing {
+  20% { transform: rotate(15deg); }
+  40% { transform: rotate(-10deg); }
+  60% { transform: rotate(5deg); }
+  80% { transform: rotate(-5deg); }
+}
+
+@keyframes wow-tada {
+  10%, 20% { transform: scale(.9) rotate(-3deg); }
+  30%, 50%, 70%, 90% { transform: scale(1.1) rotate(3deg); }
+  40%, 60%, 80% { transform: scale(1.1) rotate(-3deg); }
+}
+
+@keyframes wow-wobble {
+  15% { transform: translateX(-25%) rotate(-5deg); }
+  30% { transform: translateX(20%) rotate(3deg); }
+  45% { transform: translateX(-15%) rotate(-3deg); }
+  60% { transform: translateX(10%) rotate(2deg); }
+  75% { transform: translateX(-5%) rotate(-1deg); }
+}
+
+@keyframes wow-jello {
+  22% { transform: skew(-12deg, -12deg); }
+  33% { transform: skew(6deg, 6deg); }
+  44% { transform: skew(-3deg, -3deg); }
+  55% { transform: skew(1.5deg, 1.5deg); }
+  66% { transform: skew(-.8deg, -.8deg); }
+  77% { transform: skew(.4deg, .4deg); }
+}
+
+@keyframes wow-heart-beat { 14%, 42% { transform: scale(1.3); } 28%, 70% { transform: scale(1); } }
+
+:where(.bounce) { animation-name: wow-bounce; transform-origin: center bottom; }
+:where(.flash) { animation-name: wow-flash; }
+:where(.pulse) { animation-name: wow-pulse; }
+:where(.rubberBand) { animation-name: wow-rubber-band; }
+:where(.shake) { animation-name: wow-shake; }
+:where(.swing) { animation-name: wow-swing; transform-origin: top center; }
+:where(.tada) { animation-name: wow-tada; }
+:where(.wobble) { animation-name: wow-wobble; }
+:where(.jello) { animation-name: wow-jello; }
+:where(.heartBeat) { animation-name: wow-heart-beat; }

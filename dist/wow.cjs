@@ -1,0 +1,205 @@
+/*! WOW.js 2.0.0-beta.1 | MIT | https://github.com/dellacmatt/WOW */
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// src/wow.js
+var wow_exports = {};
+__export(wow_exports, {
+  WOW: () => WOW,
+  default: () => wow_default
+});
+module.exports = __toCommonJS(wow_exports);
+var DEFAULTS = {
+  boxClass: "wow",
+  animateClass: "animated",
+  offset: 0,
+  mobile: true,
+  live: true,
+  callback: null,
+  scrollContainer: null
+};
+var TIMING_ATTRIBUTES = {
+  "data-wow-duration": "animationDuration",
+  "data-wow-delay": "animationDelay",
+  "data-wow-iteration": "animationIterationCount"
+};
+function isMobile() {
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+}
+function isScrubbed(box) {
+  return box.hasAttribute("data-wow-scrub") && CSS.supports("animation-timeline: view()");
+}
+var WOW = class {
+  #boxObservers = /* @__PURE__ */ new Map();
+  // one IntersectionObserver per offset and root
+  #containerObserver = null;
+  #mutationObserver = null;
+  #tracked = /* @__PURE__ */ new WeakSet();
+  #shown = /* @__PURE__ */ new WeakSet();
+  #running = false;
+  #containerSeen = false;
+  constructor(options = {}) {
+    this.config = { ...DEFAULTS };
+    for (const [name, value] of Object.entries(options)) {
+      if (value != null) {
+        this.config[name] = value;
+      }
+    }
+  }
+  /** Start once the page is ready. */
+  init() {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", () => this.start(), { once: true });
+    } else {
+      this.start();
+    }
+    return this;
+  }
+  /** Start right away. Also resumes after stop(). */
+  start() {
+    if (this.#running) {
+      return;
+    }
+    this.#running = true;
+    if (this.config.live && !this.#mutationObserver) {
+      this.#mutationObserver = new MutationObserver((records) => this.#onMutation(records));
+      this.#mutationObserver.observe(document.body, { childList: true, subtree: true });
+    }
+    const container = this.#container();
+    if (container && !this.#disabled()) {
+      this.#containerSeen = false;
+      this.#containerObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          this.#containerObserver.disconnect();
+          this.#containerSeen = true;
+          this.sync();
+        }
+      });
+      this.#containerObserver.observe(container);
+    }
+    this.sync();
+  }
+  /**
+   * Stop animating. Elements added to the page later are shown without an
+   * animation, instead of staying hidden by the stylesheet.
+   */
+  stop() {
+    this.#running = false;
+    this.#containerObserver?.disconnect();
+    this.#boxObservers.forEach((observer) => observer.disconnect());
+    this.#boxObservers.clear();
+  }
+  /** Look for new elements. Only needed when the `live` option is off. */
+  sync() {
+    this.#track(document);
+  }
+  #container() {
+    const { scrollContainer } = this.config;
+    return typeof scrollContainer === "string" ? document.querySelector(scrollContainer) : scrollContainer;
+  }
+  #disabled() {
+    return !this.config.mobile && isMobile();
+  }
+  #find(parent) {
+    return parent.querySelectorAll(`.${this.config.boxClass}`);
+  }
+  #onMutation(records) {
+    const parents = /* @__PURE__ */ new Set();
+    for (const { target, addedNodes } of records) {
+      if ([...addedNodes].some((node) => node.nodeType === Node.ELEMENT_NODE)) {
+        parents.add(target);
+      }
+    }
+    parents.forEach((parent) => this.#track(parent));
+  }
+  /** Hide the new boxes inside of `parent`, and wait for them to be on screen. */
+  #track(parent) {
+    for (const box of this.#find(parent)) {
+      if (this.#shown.has(box)) {
+        continue;
+      }
+      if (isScrubbed(box)) {
+        this.#shown.add(box);
+        box.style.visibility = "visible";
+        continue;
+      }
+      if (!this.#running || this.#disabled()) {
+        if (!this.#tracked.has(box)) {
+          this.#shown.add(box);
+          box.style.visibility = "visible";
+        }
+        continue;
+      }
+      if (!this.#tracked.has(box)) {
+        this.#tracked.add(box);
+        box.style.visibility = "hidden";
+        box.style.animationName = "none";
+        for (const [attribute, property] of Object.entries(TIMING_ATTRIBUTES)) {
+          const value = box.getAttribute(attribute);
+          if (value) {
+            box.style[property] = value;
+          }
+        }
+      }
+      if (this.#containerSeen || !this.#container()?.contains(box)) {
+        this.#watch(box);
+      }
+    }
+  }
+  #watch(box) {
+    const offset = parseFloat(box.getAttribute("data-wow-offset") ?? this.config.offset) || 0;
+    const container = this.#container();
+    const root = container?.contains(box) ? container : null;
+    const key = `${offset} ${root ? "container" : "window"}`;
+    let observer = this.#boxObservers.get(key);
+    if (!observer) {
+      observer = new IntersectionObserver((entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (isIntersecting) {
+            observer.unobserve(target);
+            this.show(target);
+          }
+        }
+      }, {
+        root,
+        rootMargin: `0px 0px ${-offset}px 0px`
+      });
+      this.#boxObservers.set(key, observer);
+    }
+    observer.observe(box);
+  }
+  /** Show an element and play its animation. */
+  show(box) {
+    const classes = this.config.animateClass.split(/\s+/).filter(Boolean);
+    this.#shown.add(box);
+    box.style.visibility = "visible";
+    box.style.animationName = "";
+    box.classList.add(...classes);
+    const onEnd = (event) => {
+      if (event.target === box) {
+        box.classList.remove(...classes);
+        box.removeEventListener("animationend", onEnd);
+      }
+    };
+    box.addEventListener("animationend", onEnd);
+    this.config.callback?.(box);
+    box.dispatchEvent(new CustomEvent(this.config.boxClass));
+    return box;
+  }
+};
+var wow_default = WOW;

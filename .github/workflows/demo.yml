@@ -1,0 +1,34 @@
+# Publishes index.html to https://dellacmatt.github.io/WOW/ through the gh-pages branch.
+name: Publish demo
+
+on:
+  push:
+    branches: [master]
+    paths: [index.html, 'css/**', 'dist/**', 'examples/**', .github/workflows/demo.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: site
+      - name: Publish
+        run: |
+          rm -rf site/css site/dist site/examples
+          cp -R index.html css dist examples site/
+          cd site
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          git diff --cached --quiet || git commit -m "Publish demo from ${GITHUB_SHA::7}"
+          git push

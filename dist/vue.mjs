@@ -1,4 +1,4 @@
-/*! WOW.js 2.0.0 | MIT | https://github.com/dellacmatt/WOW */
+/*! WOW.js 2.0.1 | MIT | https://github.com/dellacmatt/WOW */
 
 // src/vue.js
 import { WOW } from "wowjs";

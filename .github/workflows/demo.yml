@@ -3,7 +3,7 @@ name: Publish demo
 
 on:
   push:
-    branches: [master]
+    branches: [main]
     paths: [index.html, 'css/**', 'js/**', 'dist/**', 'examples/**', .github/workflows/demo.yml]
   workflow_dispatch:
 

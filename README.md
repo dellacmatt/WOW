@@ -18,10 +18,10 @@ Reveal CSS animations as you scroll down a page.
 
 ## Install
 
-Version 2 is in beta. Coming from version 1? See [how to upgrade](MIGRATING.md).
+Coming from version 1? See [how to upgrade](MIGRATING.md).
 
 ```bash
-npm install wowjs@beta
+npm install wowjs
 ```
 
 ```javascript
@@ -34,8 +34,8 @@ new WOW().init();
 Or without a build step:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/wowjs@beta/dist/wow.min.css">
-<script src="https://cdn.jsdelivr.net/npm/wowjs@beta/dist/wow.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/wowjs@2/dist/wow.min.css">
+<script src="https://cdn.jsdelivr.net/npm/wowjs@2/dist/wow.min.js"></script>
 <script>
   new WOW().init();
 </script>

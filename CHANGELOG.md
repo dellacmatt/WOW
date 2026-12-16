@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 (2026-12-16)
 
 - The npm package includes a guide for AI assistants (`llms.txt`) and the recipes.
 

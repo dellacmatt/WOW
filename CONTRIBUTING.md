@@ -46,5 +46,5 @@ Contributions are accepted under the [MIT license](LICENSE) of the project.
 ## Release
 
 For maintainers: set the version in `package.json`, then create a GitHub release with
-the same version as its tag, such as `v2.0.0-beta.1`. It is published to npm after the
+the same version as its tag, such as `v2.0.1`. It is published to npm after the
 tests pass, as `beta` when it is marked as a pre-release.

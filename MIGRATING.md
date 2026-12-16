@@ -23,8 +23,8 @@ Before:
 After:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/wowjs@beta/dist/wow.min.css">
-<script src="https://cdn.jsdelivr.net/npm/wowjs@beta/dist/wow.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/wowjs@2/dist/wow.min.css">
+<script src="https://cdn.jsdelivr.net/npm/wowjs@2/dist/wow.min.js"></script>
 <script>new WOW().init();</script>
 
 <section class="wow bounceInUp">Hello</section>

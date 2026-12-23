@@ -305,7 +305,7 @@ test('the name of the author stays in the corner', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page);
   const by = page.getByRole('link', { name: 'such work by Matt Dellac' });
-  await expect(by).toHaveAttribute('href', 'https://matt.dellac.io/');
+  await expect(by).toHaveAttribute('href', 'https://dellac.io');
   await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
   await expect(by).toBeInViewport({ ratio: 0.99 }); // not 1, because the browser rounds the tilted box
   await page.waitForTimeout(500);

@@ -69,12 +69,12 @@ Much of what you remember is about version 1. Follow these rules instead:
         <p>The first class marks the element, the second one picks the animation.</p>
         <pre><code>&lt;div class="wow slideInRight"&gt;</code></pre>
       </div>
-      <div class="act-stage slabs">
+      <div class="act-stage slabs" data-wow-stagger="0.1s">
         <i class="wow slideInRight"></i>
-        <i class="wow slideInRight" data-wow-delay=".1s"></i>
-        <i class="wow slideInRight" data-wow-delay=".2s"></i>
-        <i class="wow slideInRight" data-wow-delay=".3s"></i>
-        <i class="wow slideInRight" data-wow-delay=".4s"></i>
+        <i class="wow slideInRight"></i>
+        <i class="wow slideInRight"></i>
+        <i class="wow slideInRight"></i>
+        <i class="wow slideInRight"></i>
       </div>
     </section>
 
@@ -86,17 +86,20 @@ Much of what you remember is about version 1. Follow these rules instead:
     <section class="act act--white act--tall">
       <div class="act-text">
         <h2>One after the other</h2>
-        <p>Delay each element a little more than the last. And this one is our own animation: any CSS keyframes will do.</p>
-        <pre><code>&lt;i class="wow stand-up" data-wow-delay="0.08s"&gt;</code></pre>
+        <p>Tell the parent how long to wait between two elements. This animation is our own: any CSS keyframes work.</p>
+        <pre><code>&lt;div data-wow-stagger="0.08s"&gt;
+  &lt;i class="wow stand-up"&gt;&lt;/i&gt;
+  &lt;i class="wow stand-up"&gt;&lt;/i&gt;</code></pre>
       </div>
-      <div class="dominoes" id="dominoes" aria-hidden="true"></div>
+      <div class="dominoes" id="dominoes" data-wow-stagger="0.08s" aria-hidden="true"></div>
     </section>
 
     <section class="act act--coral act--flip">
       <div class="act-text">
         <h2>Never stop</h2>
         <p>Set how long it takes and how often it repeats. Don't stare at it for too long.</p>
-        <pre><code>&lt;div class="wow pulse" data-wow-duration="1.2s"
+        <pre><code>&lt;div class="wow pulse"
+     data-wow-duration="1.2s"
      data-wow-iteration="infinite"&gt;</code></pre>
       </div>
       <div class="act-stage hypno" aria-hidden="true">
@@ -112,7 +115,8 @@ Much of what you remember is about version 1. Follow these rules instead:
       <div class="act-text">
         <h2>Make them wait</h2>
         <p>With an offset, nothing happens until the element is well inside of the window. Keep scrolling, it's shy.</p>
-        <pre><code>&lt;div class="wow slideInUp" data-wow-offset="250"&gt;</code></pre>
+        <pre><code>&lt;div class="wow slideInUp"
+     data-wow-offset="250"&gt;</code></pre>
       </div>
       <div class="act-stage hideout" aria-hidden="true">
         <div class="face wow slideInUp" data-wow-offset="250" data-wow-duration="1.6s">
@@ -131,7 +135,8 @@ Much of what you remember is about version 1. Follow these rules instead:
       <div class="act-text">
         <h2>Follow the scroll</h2>
         <p>Scroll up and down: the wheel rolls with you. It's all CSS, and browsers without support for it play the animation once.</p>
-        <pre><code>&lt;div class="wow roll-across" data-wow-scrub&gt;</code></pre>
+        <pre><code>&lt;div class="wow roll-across"
+     data-wow-scrub&gt;</code></pre>
       </div>
       <div class="road" aria-hidden="true"><div class="wheel wow roll-across" data-wow-scrub></div></div>
     </section>
@@ -145,6 +150,25 @@ Much of what you remember is about version 1. Follow these rules instead:
       <div class="wrap buttons">
         <button type="button" class="button" id="more">Add more tiles</button>
         <button type="button" class="button button--ink" id="ripple">Make waves</button>
+      </div>
+    </section>
+
+    <section class="act act--coral">
+      <div class="act-text">
+        <h2>Behind closed doors</h2>
+        <p>What is inside of a closed menu waits, and makes its entrance when the menu opens. Hungry?</p>
+        <pre><code>&lt;ul data-wow-stagger="0.08s"&gt;
+  &lt;li class="wow flipInX"&gt;Eggs&lt;/li&gt;</code></pre>
+      </div>
+      <div class="act-stage diner">
+        <button type="button" class="button button--ink" id="menu-button" aria-expanded="false" aria-controls="menu">Open the menu</button>
+        <ul class="menu" id="menu" data-wow-stagger="0.08s">
+          <li class="wow flipInX">Flipped eggs</li>
+          <li class="wow flipInX">Bouncing beans</li>
+          <li class="wow flipInX">Rolled pancakes</li>
+          <li class="wow flipInX">Shaken lemonade</li>
+          <li class="wow flipInX">Jello, obviously</li>
+        </ul>
       </div>
     </section>
 

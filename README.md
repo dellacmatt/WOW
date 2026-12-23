@@ -14,7 +14,7 @@ Reveal CSS animations as you scroll down a page.
 - No dependencies. The animations are included.
 - Picks up elements added to the page later.
 - Works with keyboards and screen readers, and respects reduced motion.
-- About 2.7 KB of JavaScript, compressed. React and Vue helpers are included.
+- About 2.8 KB of JavaScript, compressed. React and Vue helpers are included.
 
 ## Install
 
@@ -130,6 +130,9 @@ Add `data-wow-stagger` to a parent, with the time between two elements:
 Only elements that come into view together wait for each other, so this works for long
 lists and grids too. It adds 0.5 seconds at most. Change that with the
 `--wow-stagger-max` property. A `data-wow-delay` is added to it.
+
+This also works in a menu or dialog that is closed with `visibility: hidden` or
+`display: none`. The elements wait until it opens.
 
 ### Follow the scroll position
 

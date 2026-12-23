@@ -51,7 +51,7 @@
   }
   .wow:not([data-wow-state=shown]),
   [data-wow-state=waiting] {
-    visibility: visible !important;
+    visibility: inherit !important;
     opacity: 1 !important;
   }
 }

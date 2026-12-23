@@ -61,8 +61,8 @@ all('.word', goodbye).forEach((word) => {
 [
   [4, 14, 64, 30, 'dot'], [17, 10, 36, -20, 'wedge'], [33, 13, 52, 44, 'quarter'], [47, 8, 30, -34, 'dot'],
   [58, 15, 44, 24, 'ring'], [71, 9, 58, -26, 'wedge'], [86, 16, 40, 38, 'dot'], [95, 34, 70, -18, 'quarter'],
-  [1, 42, 44, -40, 'ring'], [2, 66, 56, 26, 'wedge'], [38, 76, 42, -30, 'dot'], [47, 86, 64, 34, 'quarter'],
-  [58, 78, 34, -22, 'wedge'], [66, 90, 48, 28, 'ring'], [93, 62, 52, -36, 'dot'], [83, 74, 34, 46, 'quarter'],
+  [1, 42, 44, -40, 'ring'], [2, 66, 56, 26, 'wedge'], [52, 70, 42, -30, 'dot'], [54, 88, 64, 34, 'quarter'],
+  [63, 76, 34, -22, 'wedge'], [66, 90, 48, 28, 'ring'], [93, 62, 52, -36, 'dot'], [83, 74, 34, 46, 'quarter'],
 ].forEach(([left, top, size, depth, shape], i) => {
   const piece = document.createElement('div');
   const from = `bounceIn${top < 30 ? 'Down' : top > 70 ? 'Up' : left < 50 ? 'Left' : 'Right'}`;
@@ -94,10 +94,19 @@ all('.letter').forEach((letter) => letter.addEventListener('click', () => poke(l
 for (let i = 0; i < 22; i++) {
   const domino = document.createElement('i');
   domino.className = 'wow stand-up';
-  domino.dataset.wowDelay = `${(i * 0.08).toFixed(2)}s`;
   domino.style.cssText = `--i: ${i}; --color: ${['var(--blue)', 'var(--coral)', 'var(--yellow)', 'var(--ink)'][i % 4]}`;
   byId('dominoes').append(domino);
 }
+
+/* The menu: its items wait until it is open. Play them again after the first time. */
+byId('menu-button').addEventListener('click', ({ currentTarget }) => {
+  const open = byId('menu').classList.toggle('menu--open');
+  currentTarget.setAttribute('aria-expanded', open);
+  currentTarget.textContent = open ? 'Close the menu' : 'Open the menu';
+  if (open) {
+    all('[data-wow-state=shown]', byId('menu')).forEach((item) => wow.show(item));
+  }
+});
 
 /* Mosaic: new tiles are picked up automatically */
 const mosaic = byId('mosaic');

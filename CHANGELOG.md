@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Elements inside of a parent with `visibility: hidden`, such as a closed menu, wait until
+  it is visible. They played their animation unseen before.
+
+### Fixed
+
+- `data-wow-stagger` follows the order of the page, whatever order the browser reports.
+- Printing no longer shows elements inside of a hidden parent.
+
 ## 2.2.0 (2026-12-23)
 
 ### Added

@@ -184,6 +184,8 @@ h2 .word { display: inline-block; }
 .act--yellow { background: var(--yellow); }
 .act--white { background: var(--white); }
 .act--coral { background: var(--coral); }
+/* The usual hover color would disappear here. */
+.act--coral .button:hover { background: var(--yellow); }
 .act--ink { color: var(--white); background: var(--ink); }
 .act--ink pre { background: var(--blue); }
 
@@ -234,7 +236,7 @@ h2 .word { display: inline-block; }
 .roll-across { animation-name: roll-across; }
 @keyframes roll-across { from { transform: translateX(-120vw) rotate(-720deg); } }
 
-.dominoes { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 var(--gutter); }
+.dominoes { --wow-stagger-max: 2s; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 var(--gutter); }
 .dominoes i {
   width: 2.6%;
   height: calc(150px + var(--i) * 12px);
@@ -261,6 +263,22 @@ h2 .word { display: inline-block; }
   border-radius: 50%;
   background: conic-gradient(var(--blue) 25%, var(--coral) 0 50%, var(--ink) 0 75%, var(--white) 0);
 }
+
+/* A menu that hides its contents until it is open */
+.diner { align-content: center; justify-items: stretch; gap: 16px; padding: 64px var(--gutter); }
+.menu {
+  margin: 0;
+  padding: 16px;
+  list-style: none;
+  background: var(--ink);
+  visibility: hidden;
+  opacity: 0;
+  transition: visibility .2s, opacity .2s;
+}
+.menu--open { visibility: visible; opacity: 1; }
+.menu li { padding: 18px 24px; background: var(--yellow); font: 700 clamp(20px, 2.2vw, 30px)/1 var(--display); }
+.menu li + li { margin-top: 12px; }
+.menu li:nth-child(even) { background: var(--white); }
 
 /* Mosaic */
 .mosaic-section { padding: 120px 0; overflow: hidden; }
@@ -403,9 +421,12 @@ h2 .word { display: inline-block; }
 
 @media (max-width: 760px) {
   .hero { padding-bottom: 88px; }
-  .confetti > :nth-child(n + 11) { display: none; }
+  .confetti > :nth-child(6), .confetti > :nth-child(n + 10) { display: none; }
   .ribbons + .act { padding-top: 48px; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .act pre { white-space: pre; }
+  .act code { font-size: 13px; }
+  .diner { padding-top: 24px; }
   .act, .play-grid, .container-grid { grid-template-columns: minmax(0, 1fr); }
   .act--flip .act-text { order: 0; }
   .act-text { padding: 96px var(--gutter) 24px; }

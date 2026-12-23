@@ -24,7 +24,6 @@
 
   <div class="hero-track">
     <header class="hero" id="hero">
-      <div class="thoughts" id="thoughts" aria-hidden="true"></div>
 
       <nav class="bar">
         <strong>WOW.js</strong>
@@ -34,33 +33,44 @@
 
       <h1 class="letters">
         <span class="sr-only">WOW</span>
-        <svg viewBox="0 0 1160 330" aria-hidden="true" focusable="false">
-          <clipPath id="round"><circle cx="580" cy="165" r="149"/></clipPath>
+        <span class="rays" aria-hidden="true"></span>
+        <svg viewBox="0 0 1160 470" aria-hidden="true" focusable="false">
+          <clipPath id="round"><circle cx="580" cy="225" r="196"/></clipPath>
           <g class="exit exit--left"><g tabindex="-1" class="wow bounceInLeft letter" data-wow-duration="1.1s">
-            <path class="stroke" d="M86 52l54 230 98-172 78 172 76-230"/>
+            <path class="edge" d="M52 88l58 248 106-186 84 186 82-248"/><path class="stroke" d="M52 88l58 248 106-186 84 186 82-248"/>
           </g></g>
           <g class="exit exit--right"><g tabindex="-1" class="wow bounceInRight letter" data-wow-duration="1.1s" data-wow-delay=".15s">
-            <path class="stroke" d="M768 52l54 230 98-172 78 172 76-230"/>
-            <text class="js" x="1072" y="316">.js</text>
+            <path class="edge" d="M778 88l58 248 106-186 84 186 82-248"/><path class="stroke" d="M778 88l58 248 106-186 84 186 82-248"/>
           </g></g>
           <g class="portal"><g tabindex="-1" class="wow rotateIn letter" data-wow-duration="1.2s" data-wow-delay=".5s">
-            <image href="assets/doge/doge.jpg" x="430" y="15" width="300" height="300" clip-path="url(#round)"/>
-            <g transform="translate(436 98) rotate(11) scale(1.12)"><g class="shades">
+            <circle class="shadow" cx="580" cy="237" r="212"/>
+            <circle class="ring" cx="580" cy="225" r="212"/>
+            <image href="assets/doge/doge.jpg" x="384" y="29" width="392" height="392" clip-path="url(#round)"/>
+            <g transform="translate(392 137) rotate(11) scale(1.46)"><g class="shades">
               <path d="M0 0h204v12h-12v24h-12v12h-12v12h-36V48h-12V36h-12V12H96v24H84v12H72v12H36V48H24V36H12V12H0z"/>
               <path class="shine" d="M24 12h12v12H24zM36 24h12v12H36zM48 12h12v12H48zM120 12h12v12h-12zM132 24h12v12h-12zM144 12h12v12h-12z"/>
             </g></g>
-            <circle class="portal-cover" cx="580" cy="165" r="150"/>
+            <circle class="portal-cover" cx="580" cy="225" r="196"/>
           </g></g>
+          <g class="thoughts">
+            <g transform="translate(20 44) rotate(-9)"><g class="wow bounceIn" data-wow-delay="0.9s"><text class="thought" text-anchor="start" fill="var(--pink)" style="--depth: 14; --pace: 3s">such scroll</text></g></g>
+            <g transform="translate(1140 40) rotate(8)"><g class="wow bounceIn" data-wow-delay="1.0s"><text class="thought" text-anchor="end" fill="var(--purple)" style="--depth: -18; --pace: 4s">much reveal</text></g></g>
+            <g transform="translate(24 424) rotate(7)"><g class="wow bounceIn" data-wow-delay="1.1s"><text class="thought" text-anchor="start" fill="var(--plum)" style="--depth: 22; --pace: 5s">no jquery</text></g></g>
+            <g transform="translate(1120 452) rotate(-6)"><g class="wow bounceIn" data-wow-delay="1.2s"><text class="thought" text-anchor="end" fill="var(--blue)" style="--depth: -26; --pace: 6s">so impress</text></g></g>
+            <g transform="translate(300 34) rotate(5)"><g class="wow bounceIn" data-wow-delay="1.3s"><text class="thought" text-anchor="start" fill="var(--blue)" style="--depth: 30; --pace: 3s">very animate</text></g></g>
+            <g transform="translate(330 452) rotate(-5)"><g class="wow bounceIn" data-wow-delay="1.4s"><text class="thought" text-anchor="start" fill="var(--purple)" style="--depth: -34; --pace: 4s">how smooth</text></g></g>
+          </g>
         </svg>
       </h1>
 
       <div class="hero-foot">
-        <p class="lede wow fadeInUp" data-wow-delay=".9s">Much scroll, very reveal. Add a class to any element and WOW.js plays its animation when it comes into view. No jquery, no dependencies, wow.</p>
-        <div class="install wow fadeInUp" data-wow-delay="1.1s">
-          <code id="install-code">npm install wowjs</code>
-          <button type="button" data-copy="install-code">Copy</button>
-        </div>
+        <p class="tagline wow fadeInUp" data-wow-delay=".7s">Much scroll. Very reveal.</p>
+        <p class="lede wow fadeInUp" data-wow-delay=".9s">Add a class to any element, and WOW.js plays its animation when it comes into view. No jquery, no dependencies, wow.</p>
         <div class="hero-buttons">
+          <div class="install wow fadeInUp" data-wow-delay="1.1s">
+            <code id="install-code">npm install wowjs</code>
+            <button type="button" data-copy="install-code">Copy</button>
+          </div>
           <a class="try wow fadeInUp" data-wow-delay="1.2s" href="#playground">Try it</a>
           <button type="button" class="ask wow fadeInUp" data-wow-delay="1.3s" data-copy="ai-prompt">Copy prompt for AI</button>
         </div>

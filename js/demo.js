@@ -62,37 +62,6 @@ all('.word', goodbye).forEach((word) => {
   }));
 });
 
-/* Doge thoughts around the letters: left, top, font size, depth, tilt, text */
-[
-  [12, 11, 34, 30, -8, 'such scroll'], [27, 13, 26, -20, 5, 'very animate'], [54, 9, 30, 44, -4, 'wow'],
-  [70, 13, 32, -34, 7, 'much reveal'], [90, 14, 24, 24, -6, 'so css'], [56, 69, 34, -18, 4, 'no jquery'],
-  [36, 90, 30, 38, -5, 'how smooth'], [59, 82, 26, -40, -7, 'very small'], [76, 87, 32, 26, 6, 'so impress'],
-].forEach(([left, top, size, depth, tilt, text], i) => {
-  const piece = document.createElement('div');
-  const from = `bounceIn${top < 30 ? 'Down' : 'Up'}`;
-  piece.style.cssText = `left: ${left}%; top: ${top}%; rotate: ${tilt}deg; font-size: clamp(16px, ${size / 13}vw, ${size}px);
-    --depth: ${depth}; color: ${COLORS[(i * 2) % COLORS.length]}; --pace: ${3 + (i % 5)}s`;
-  piece.innerHTML = `<div class="wow ${from}" data-wow-delay="${0.4 + i * 0.08}s"><i>${text}</i></div>`;
-  byId('thoughts').append(piece);
-});
-
-/* Hide the thoughts that would cover something else in a window of this size. */
-function makeRoom() {
-  if (scrollY) return; // the hero is moving
-  const taken = all('.bar a, .bar strong, .letter, .lede, .install, .hero-buttons').map((element) => element.getBoundingClientRect());
-  for (const piece of byId('thoughts').children) {
-    piece.style.display = '';
-    const box = piece.getBoundingClientRect();
-    const covers = box.right > byId('hero').getBoundingClientRect().right || taken.some((other) => (
-      box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top
-    ));
-    if (covers) piece.style.display = 'none';
-  }
-}
-makeRoom();
-addEventListener('resize', makeRoom);
-document.fonts.ready.then(makeRoom);
-
 /* Eyes that follow the pointer */
 addEventListener('pointermove', ({ clientX, clientY }) => {
   const hero = byId('hero');

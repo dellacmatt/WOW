@@ -657,7 +657,7 @@ h2 .word { display: inline-block; }
 .panic:active { translate: 0 10px; box-shadow: 0 2px 0 var(--ink); }
 
 /* Doges that fall from the sky, and thoughts that pop up where you click */
-.rain { position: fixed; inset: 0; z-index: 2; overflow: clip; pointer-events: none; }
+.rain { position: fixed; inset: 0; z-index: 3; overflow: clip; pointer-events: none; }
 .rain img { position: absolute; top: 0; left: 0; border-radius: 50%; cursor: grab; pointer-events: auto; touch-action: none; user-select: none; }
 .rain img:active { cursor: grabbing; }
 .rain span { position: absolute; font: 700 28px/1 var(--comic); white-space: nowrap; text-shadow: 0 0 4px var(--white), 0 0 4px var(--white), 0 0 4px var(--white); }

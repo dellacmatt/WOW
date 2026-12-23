@@ -36,15 +36,19 @@
         <span class="sr-only">WOW</span>
         <svg viewBox="0 0 1160 330" aria-hidden="true" focusable="false">
           <clipPath id="round"><circle cx="580" cy="165" r="149"/></clipPath>
-          <g class="exit exit--left"><g class="wow bounceInLeft letter" data-wow-duration="1.1s">
+          <g class="exit exit--left"><g tabindex="-1" class="wow bounceInLeft letter" data-wow-duration="1.1s">
             <path class="stroke" d="M86 52l54 230 98-172 78 172 76-230"/>
           </g></g>
-          <g class="exit exit--right"><g class="wow bounceInRight letter" data-wow-duration="1.1s" data-wow-delay=".15s">
+          <g class="exit exit--right"><g tabindex="-1" class="wow bounceInRight letter" data-wow-duration="1.1s" data-wow-delay=".15s">
             <path class="stroke" d="M768 52l54 230 98-172 78 172 76-230"/>
             <text class="js" x="1072" y="316">.js</text>
           </g></g>
-          <g class="portal"><g class="wow rotateIn letter" data-wow-duration="1.2s" data-wow-delay=".5s">
+          <g class="portal"><g tabindex="-1" class="wow rotateIn letter" data-wow-duration="1.2s" data-wow-delay=".5s">
             <image href="assets/doge/doge.jpg" x="430" y="15" width="300" height="300" clip-path="url(#round)"/>
+            <g transform="translate(436 98) rotate(11) scale(1.12)"><g class="shades">
+              <path d="M0 0h204v12h-12v24h-12v12h-12v12h-36V48h-12V36h-12V12H96v24H84v12H72v12H36V48H24V36H12V12H0z"/>
+              <path class="shine" d="M24 12h12v12H24zM36 24h12v12H36zM48 12h12v12H48zM120 12h12v12h-12zM132 24h12v12h-12zM144 12h12v12h-12z"/>
+            </g></g>
             <circle class="portal-cover" cx="580" cy="165" r="150"/>
           </g></g>
         </svg>
@@ -157,6 +161,19 @@ Much of what you remember is about version 1. Follow these rules instead:
       <div class="road" aria-hidden="true"><div class="wheel wow roll-across" data-wow-scrub><img src="assets/doge/many.gif" alt=""></div></div>
     </section>
 
+    <section class="act act--ink act--tall act--space">
+      <div class="act-text">
+        <h2>To the moon, wow</h2>
+        <p>Any keyframes can follow the scroll. This doge only gets there if you do.</p>
+        <pre><code>&lt;img class="wow to-the-moon"
+     data-wow-scrub&gt;</code></pre>
+      </div>
+      <div class="sky" aria-hidden="true">
+        <div class="moon"><img src="assets/doge/grumpy.gif" alt=""></div>
+        <div class="astronaut wow to-the-moon" data-wow-scrub><img src="assets/doge/astronaut.gif" alt=""></div>
+      </div>
+    </section>
+
     <section class="mosaic-section">
       <div class="wrap">
         <h2>Many doge, all at once</h2>
@@ -166,6 +183,7 @@ Much of what you remember is about version 1. Follow these rules instead:
       <div class="wrap buttons">
         <button type="button" class="button" id="more">Add more doge</button>
         <button type="button" class="button button--ink" id="ripple">Make waves</button>
+        <button type="button" class="button button--ink" id="sound" aria-pressed="false">Turn borks on</button>
       </div>
     </section>
 

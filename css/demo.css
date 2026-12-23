@@ -23,7 +23,9 @@
   --white: #ffffff;
   --comic: "Comic Sans MS", "Comic Sans", "Comic Neue", "Chalkboard SE", cursive, sans-serif;
   --code: ui-monospace, Menlo, Consolas, monospace;
-  --gutter: clamp(20px, 5vw, 72px);
+  --page: min(100vw, 1080px);
+  --gutter: clamp(20px, 5vw, 56px);
+  --round: clamp(28px, 4vw, 48px);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -36,16 +38,22 @@ body {
   overflow-x: clip;
 }
 
+/* A column in the middle, with the sections as cards */
+.hero-track, main, .footer { width: 100%; max-width: 1080px; margin-inline: auto; }
+
 @media (scripting: enabled) {
   .feed-wow:not([data-wow-state]) { opacity: 0; }
 }
+
+/* Chrome lets you focus SVG groups that listen for the focus. */
+svg g:focus { outline: none; box-shadow: none; }
 
 /* Rotate and scale SVG groups around themselves. */
 svg .wow { transform-box: fill-box; }
 
 h2 {
   margin: 0 0 16px;
-  font: 700 clamp(36px, 5vw, 70px)/1.1 var(--comic);
+  font: 700 clamp(36px, 5vw, 52px)/1.1 var(--comic);
   letter-spacing: -.02em;
   text-wrap: balance;
 }
@@ -115,9 +123,13 @@ button:hover { background: var(--green); }
 .letter { cursor: pointer; }
 .stroke { fill: none; stroke: var(--pink); stroke-width: 68; stroke-linecap: round; stroke-linejoin: round; }
 .js { fill: var(--purple); font: 700 64px var(--comic); }
+/* Deal with it */
+.shades { pointer-events: none; transform: translateY(-420px); opacity: 0; transition: transform .7s cubic-bezier(.3, 1.3, .6, 1), opacity .2s; }
+.portal:hover .shades, .shades--on { transform: none; opacity: 1; }
+.shine { fill: var(--white); }
 .portal-cover { fill: var(--yellow); opacity: 0; }
 
-.thoughts { position: absolute; inset: 0; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.thoughts { position: absolute; inset: 0; pointer-events: none; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .thoughts > div {
   position: absolute;
   translate: calc(var(--mx, 0) * var(--depth) * 1px) calc(var(--my, 0) * var(--depth) * 1px);
@@ -133,7 +145,7 @@ button:hover { background: var(--green); }
   @supports (animation-timeline: view()) {
     /* The first section starts on top of the end of the hero, which is yellow by then. */
     .hero-track { --overlap: 50vh; height: 240vh; margin-bottom: calc(-1 * var(--overlap)); view-timeline: --hero; }
-    .hero-track + main > .act:first-child { background: linear-gradient(transparent var(--overlap, 50vh), var(--yellow) 0); }
+    .hero-track + main > .act:first-child { border-radius: 0 0 var(--round) var(--round); background: linear-gradient(transparent var(--overlap, 50vh), var(--yellow) 0); }
     @media (orientation: portrait) {
       .hero-track { --overlap: 20vh; }
       .hero-track + main > .act:first-child { --overlap: 20vh; }
@@ -152,8 +164,8 @@ button:hover { background: var(--green); }
     .hero .bar, .hero-foot { animation-name: clear; }
     .thoughts { animation-name: burst; }
 
-    @keyframes exit-left { 55%, 100% { transform: translateX(-900px) rotate(-30deg); } }
-    @keyframes exit-right { 55%, 100% { transform: translateX(900px) rotate(30deg); } }
+    @keyframes exit-left { 40% { opacity: 1; } 55%, 100% { opacity: 0; transform: translateX(-900px) rotate(-30deg); } }
+    @keyframes exit-right { 40% { opacity: 1; } 55%, 100% { opacity: 0; transform: translateX(900px) rotate(30deg); } }
     @keyframes portal {
       0% { transform: none; animation-timing-function: cubic-bezier(.7, 0, .9, .4); }
       92%, 100% { transform: scale(26) rotate(40deg); }
@@ -197,9 +209,11 @@ h2 .word { display: inline-block; }
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  min-height: 100vh;
+  min-height: min(100vh, 780px);
+  border-radius: var(--round);
   overflow: clip;
 }
+.act + .act { margin-top: 24px; }
 
 .act-text { align-self: center; padding: 64px var(--gutter); }
 .act-stage { display: grid; place-items: center; min-height: 420px; }
@@ -226,7 +240,7 @@ h2 .word { display: inline-block; }
   height: var(--size);
   border-radius: 999px 0 0 999px;
   background: var(--color);
-  font: 700 clamp(20px, 2.3vw, 34px)/1.1 var(--comic);
+  font: 700 clamp(19px, 2.3vw, 24px)/1.1 var(--comic);
 }
 .slabs img { flex: none; width: var(--size); height: var(--size); padding: 6px; border-radius: 50%; }
 .slabs div:nth-child(1) { --w: 62%; --color: var(--blue); }
@@ -236,18 +250,18 @@ h2 .word { display: inline-block; }
 .slabs div:nth-child(5) { --w: 56%; --color: var(--green); }
 
 /* The pictures are round, on a white square. */
-.slabs img, .hypno img, .wheel img, .menu img, .tile img { object-fit: cover; clip-path: circle(48%); }
+.slabs img, .moon img, .astronaut img, .rain img, .hypno img, .wheel img, .menu img, .tile img { object-fit: cover; clip-path: circle(48%); }
 
 .ribbons { position: relative; z-index: 1; height: 0; overflow-x: clip; overflow-y: visible; }
 .ribbons + .act { padding-top: 120px; }
 .ribbon {
   position: absolute;
-  left: -5vw;
-  width: 110vw;
+  left: -5%;
+  width: 110%;
   padding: 10px 0;
   color: var(--white);
   background: var(--pink);
-  font: 700 clamp(28px, 4vw, 56px)/1.3 var(--comic);
+  font: 700 clamp(28px, 4vw, 42px)/1.3 var(--comic);
   white-space: nowrap;
   overflow: clip;
 }
@@ -275,7 +289,13 @@ h2 .word { display: inline-block; }
 }
 
 .roll-across { animation-name: roll-across; }
-@keyframes roll-across { from { transform: translateX(-120vw) rotate(-720deg); } }
+@keyframes roll-across { from { transform: translateX(calc(var(--page) * -1.2)) rotate(-720deg); } }
+
+.to-the-moon { animation-name: to-the-moon; }
+@keyframes to-the-moon {
+  from { transform: translate(calc(var(--page) * -.75), 55vh) rotate(-200deg) scale(1.6); }
+  60% { transform: translate(calc(var(--page) * -.3), -4vh) rotate(-20deg) scale(1.2); }
+}
 
 .dominoes { --wow-stagger-max: 2s; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 var(--gutter); }
 .dominoes i {
@@ -320,6 +340,29 @@ h2 .word { display: inline-block; }
 }
 .wheel img { width: 84%; }
 
+.sky {
+  position: relative;
+  min-height: 60vh;
+  background:
+    radial-gradient(circle, var(--white) 1.5px, transparent 2px) 0 0 / 130px 110px,
+    radial-gradient(circle, var(--yellow) 1px, transparent 2px) 50px 70px / 170px 190px,
+    radial-gradient(circle, var(--white) 1px, transparent 1.5px) 20px 30px / 97px 143px;
+}
+.moon {
+  position: absolute;
+  right: calc(var(--page) * .06);
+  bottom: 8vh;
+  display: grid;
+  place-items: center;
+  width: min(42vh, var(--page) * .46);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 24% 30%, #d9ab22 9%, transparent 9.5%), radial-gradient(circle at 80% 66%, #d9ab22 7%, transparent 7.5%), radial-gradient(circle at 34% 84%, #d9ab22 5%, transparent 5.5%), var(--yellow);
+}
+.moon img { width: 48%; }
+.astronaut { --wow-range: entry 0% cover 75%; position: absolute; right: calc(var(--page) * .06 + min(35vh, var(--page) * .38)); bottom: 28vh; width: min(24vh, var(--page) * .28); }
+.astronaut img { display: block; width: 100%; }
+
 /* A menu that hides its contents until it is open */
 .diner { align-content: center; justify-items: stretch; gap: 16px; padding: 64px var(--gutter); }
 .menu {
@@ -352,10 +395,9 @@ h2 .word { display: inline-block; }
 .mosaic {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  gap: clamp(8px, 1.4vw, 24px);
-  max-width: 1720px;
-  margin: 32px auto 48px;
-  padding: 0 clamp(8px, 1.4vw, 24px);
+  gap: clamp(8px, 1.2vw, 14px);
+  margin: 32px 0 48px;
+  padding: 0 clamp(8px, 1.2vw, 14px);
 }
 
 .mosaic { perspective: 1200px; }
@@ -365,7 +407,7 @@ h2 .word { display: inline-block; }
   aspect-ratio: 1;
   border-radius: 50%;
   color: var(--white);
-  font: 700 clamp(16px, 1.75vw, 32px)/1.1 var(--comic);
+  font: 700 clamp(16px, 1.75vw, 19px)/1.1 var(--comic);
   text-align: center;
   cursor: pointer;
 }
@@ -373,11 +415,11 @@ h2 .word { display: inline-block; }
 .tile img { display: block; width: 100%; height: 100%; pointer-events: none; }
 
 /* Playground */
-.playground { padding: 120px 0; color: var(--white); background: var(--plum); overflow: clip; }
+.playground { margin-top: 24px; padding: 96px 0; border-radius: var(--round); color: var(--white); background: var(--plum); overflow: clip; }
 
 .play-grid {
   display: grid;
-  grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   gap: 32px 48px;
   margin-top: 40px;
@@ -472,10 +514,10 @@ h2 .word { display: inline-block; }
 .feed-row:nth-child(3n) { background: var(--blue); }
 
 /* Footer */
-.footer { padding: 140px 0 120px; background: var(--yellow); overflow: clip; }
+.footer { margin-bottom: 24px; padding: 110px 0 96px; border-radius: var(--round); background: var(--yellow); overflow: clip; }
 .footer .wrap { position: relative; }
-.footer-doge { position: absolute; right: var(--gutter); bottom: 0; width: clamp(110px, 22vw, 300px); height: auto; mix-blend-mode: multiply; }
-.footer-line { max-width: 12ch; margin-bottom: 56px; font: 700 clamp(48px, 11vw, 170px)/.95 var(--comic); letter-spacing: -.04em; }
+.footer-doge { position: absolute; right: var(--gutter); bottom: 0; width: clamp(110px, 22vw, 230px); height: auto; mix-blend-mode: multiply; }
+.footer-line { max-width: 12ch; margin-bottom: 56px; font: 700 clamp(48px, 11vw, 118px)/1 var(--comic); letter-spacing: -.04em; }
 .footer-line span { display: inline-block; }
 .footer-links { margin-top: 56px; }
 .footer-links p { margin: 0 0 8px; }
@@ -490,6 +532,13 @@ h2 .word { display: inline-block; }
   font: 700 28px/1 var(--comic);
 }
 .panic:active { translate: 0 10px; box-shadow: 0 2px 0 var(--ink); }
+
+/* Doges that fall from the sky, and thoughts that pop up where you click */
+.rain { position: fixed; inset: 0; z-index: 2; overflow: clip; pointer-events: none; }
+.rain img { position: absolute; top: 0; left: 0; border-radius: 50%; cursor: grab; pointer-events: auto; touch-action: none; user-select: none; }
+.rain img:active { cursor: grabbing; }
+.rain span { position: absolute; font: 700 28px/1 var(--comic); white-space: nowrap; text-shadow: 0 0 4px var(--white), 0 0 4px var(--white), 0 0 4px var(--white); }
+.rain .intense { inset: 40% 0 auto; color: var(--purple); -webkit-text-stroke: .2em var(--white); paint-order: stroke fill; font-size: clamp(32px, 7vw, 96px); text-align: center; }
 
 .counter {
   position: fixed;

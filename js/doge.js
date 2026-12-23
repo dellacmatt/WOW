@@ -240,7 +240,7 @@ function wake() {
 }
 function walk() {
   const progress = Math.min(1, Math.max(0, scrollY / (document.documentElement.scrollHeight - innerHeight || 1)));
-  const room = innerWidth - pet.offsetWidth - (innerWidth > 760 ? 260 : 24); // leaves the counter free
+  const room = byId('by').offsetLeft - pet.offsetWidth - 24; // stops before the name in the corner
   pet.style.translate = `${12 + progress * room}px`;
 }
 addEventListener('scroll', () => {

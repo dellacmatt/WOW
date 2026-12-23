@@ -14,7 +14,7 @@ Reveal CSS animations as you scroll down a page.
 - No dependencies. The animations are included.
 - Picks up elements added to the page later.
 - Works with keyboards and screen readers, and respects reduced motion.
-- About 2 KB of JavaScript, compressed. React and Vue helpers are included.
+- About 2.7 KB of JavaScript, compressed. React and Vue helpers are included.
 
 ## Install
 
@@ -114,6 +114,22 @@ new WOW({ animateClass: 'animate__animated' }).init();
 ```html
 <section class="wow slideInLeft" data-wow-duration="2s" data-wow-delay="0.5s"></section>
 ```
+
+### One by one
+
+Add `data-wow-stagger` to a parent, with the time between two elements:
+
+```html
+<ul data-wow-stagger="0.1s">
+  <li class="wow fadeInUp">First</li>
+  <li class="wow fadeInUp">Second</li>
+  <li class="wow fadeInUp">Third</li>
+</ul>
+```
+
+Only elements that come into view together wait for each other, so this works for long
+lists and grids too. It adds 0.5 seconds at most. Change that with the
+`--wow-stagger-max` property. A `data-wow-delay` is added to it.
 
 ### Follow the scroll position
 

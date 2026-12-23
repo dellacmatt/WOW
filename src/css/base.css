@@ -8,6 +8,7 @@
  *   --wow-duration  how long the animations take (1s)
  *   --wow-distance  how far the fadeIn* animations move (48px)
  *   --wow-range     scroll range of data-wow-scrub (entry 0% cover 40%)
+ *   --wow-stagger-max  longest wait that data-wow-stagger adds (0.5s)
  *   --wow-failsafe  when to show everything if the script did not load (4s)
  */
 

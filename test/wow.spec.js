@@ -158,6 +158,28 @@ test.describe('animation', () => {
     await expect(page.locator('#rect')).toHaveClass('animated fadeIn');
   });
 
+  test('ignores animations ending on ::before and ::after', async ({ page }) => {
+    await setup(page, `
+      <style>
+        @keyframes mark { from { color: red; } }
+        #a.animated::before { content: ''; animation: mark 20ms; }
+      </style>
+      <div id="a" class="wow fadeIn" ${BOX} data-wow-duration="10s"></div>`);
+    await settle(page);
+    await expect(page.locator('#a')).toHaveClass('wow fadeIn animated');
+  });
+
+  test('can be stopped by removing the class', async ({ page }) => {
+    await setup(page, `<div id="a" class="wow pulse" ${BOX} data-wow-iteration="infinite"></div>`);
+    const a = page.locator('#a');
+    await expect(a).toHaveClass('wow pulse animated');
+    await a.evaluate((element) => element.classList.remove('animated'));
+    await settle(page);
+    await a.evaluate((element) => element.classList.add('other'));
+    await settle(page);
+    await expect(a).toHaveClass('wow pulse other');
+  });
+
   test('animates SVG elements', async ({ page }) => {
     const errors = await setup(page, `
       <svg width="100" height="100"><g id="a" class="wow zoomIn" data-wow-duration="10s"><rect width="50" height="50"/></g></svg>`);
@@ -461,6 +483,21 @@ test.describe('environments', () => {
     await expect(page.locator('#a')).toHaveCSS('opacity', '1');
   });
 
+  test('respects reduced motion with other animation libraries', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await setup(page, `
+      <style>
+        @keyframes custom { from { opacity: 0; } }
+        .custom { animation: custom 60s 60s infinite both; }
+      </style>
+      <div id="a" class="wow custom" ${BOX}></div>
+      <div id="b" class="wow custom" ${BOX} data-wow-duration="60s" data-wow-delay="60s" data-wow-iteration="infinite"></div>`, { animateClass: 'other' });
+    for (const id of ['#a', '#b']) {
+      await expect(page.locator(id)).toHaveClass('wow custom');
+      await expect(page.locator(id)).toHaveCSS('opacity', '1');
+    }
+  });
+
   test('can be loaded on a server, as a module or with require()', async () => {
     const module = await import('wowjs');
     const required = createRequire(import.meta.url)('wowjs');
@@ -481,7 +518,182 @@ test('every animation in the README exists', async ({ page }) => {
   expect(missing).toEqual([]);
 });
 
+test.describe('an offset near the end', () => {
+  const box = `<div id="a" class="wow fadeIn" ${BOX}></div>`;
+
+  for (const offset of [150, '20%']) {
+    test(`reveals the last element, with ${offset}`, async ({ page }) => {
+      await setup(page, `${GAP}${box}`, { offset });
+      expect(await revealed(page)).toEqual([]);
+      await page.evaluate(() => window.scrollTo(0, 2450)); // on screen, but not at the end
+      await settle(page);
+      expect(await revealed(page)).toEqual([]);
+      await page.evaluate(() => window.scrollTo(0, 99999));
+      await expectRevealed(page, ['a']);
+    });
+  }
+
+  test('reveals everything on a page that does not scroll', async ({ page }) => {
+    await setup(page, `<div style="height: 480px"></div>${box}`, { offset: 150 });
+    await expectRevealed(page, ['a']);
+  });
+
+  test('reveals when the window becomes high enough', async ({ page }) => {
+    await setup(page, `<div style="height: 550px"></div>${box}`, { offset: 150 });
+    expect(await revealed(page)).toEqual([]);
+    await page.setViewportSize({ width: 800, height: 660 });
+    await expectRevealed(page, ['a']);
+  });
+
+  test('works when the body has its own overflow', async ({ page }) => {
+    await setup(page, `<style>html, body { height: 100%; } body { overflow-x: hidden; }</style>${GAP}${box}`, { offset: 150 });
+    await page.evaluate(() => window.scrollTo(0, 99999));
+    await expectRevealed(page, ['a']);
+  });
+
+  for (const scrollContainer of ['#main', null]) {
+    test(`waits for the end of an inner scroller, with scrollContainer ${scrollContainer}`, async ({ page }) => {
+      await setup(page, `<div id="main" style="height: 600px; overflow: auto">${GAP}${box}</div>`, { offset: 150, scrollContainer });
+      await page.evaluate(() => { document.querySelector('#main').scrollTop = 2450; });
+      await settle(page);
+      expect(await revealed(page)).toEqual([]);
+      await page.evaluate(() => { document.querySelector('#main').scrollTop = 99999; });
+      await expectRevealed(page, ['a']);
+    });
+  }
+});
+
+test('an error in the callback does not keep other elements hidden', async ({ page }) => {
+  const errors = await setup(page, `<div id="a" class="wow fadeIn" ${BOX}></div><div id="b" class="wow fadeIn" ${BOX}></div>`);
+  expect(errors).toEqual([]);
+  await page.evaluate(() => {
+    window.wow.destroy();
+    document.body.innerHTML = '<p id="c" class="wow fadeIn">C</p><p id="d" class="wow fadeIn">D</p>';
+    new WOW({ callback: (box) => { throw new Error(`failed ${box.id}`); } }).init();
+  });
+  await expect(page.locator('#c')).toHaveAttribute('data-wow-state', 'shown');
+  await expect(page.locator('#d')).toHaveAttribute('data-wow-state', 'shown');
+  await expect.poll(() => errors.length).toBe(2);
+  expect(errors[0]).toContain('failed c');
+});
+
+test('stays hidden inside of a hidden parent', async ({ page }) => {
+  await setup(page, `
+    <style>#old { visibility: hidden; }</style>
+    <div id="menu" style="visibility: hidden"><div id="a" class="wow fadeIn" ${BOX}></div></div>
+    <div id="old" class="wow fadeIn" ${BOX}></div>`);
+  await expect(page.locator('#a')).toHaveAttribute('data-wow-state', 'shown');
+  await expect(page.locator('#a')).toHaveCSS('visibility', 'hidden');
+  await expect(page.locator('#old')).toHaveCSS('visibility', 'visible'); // from version 1
+  await page.evaluate(() => { document.querySelector('#menu').style.visibility = ''; });
+  await expect(page.locator('#a')).toHaveCSS('visibility', 'visible');
+});
+
+test('picks up elements in a new body', async ({ page }) => {
+  await setup(page, '');
+  await page.evaluate(() => {
+    const body = document.createElement('body');
+    body.innerHTML = '<p id="a" class="wow fadeIn">A</p>';
+    document.body.replaceWith(body);
+  });
+  await expectRevealed(page, ['a']);
+});
+
+test('picks up elements that get the class later', async ({ page }) => {
+  await setup(page, `<p id="a">A</p>${GAP}<p id="b">B</p>`);
+  await page.evaluate(() => {
+    for (const id of ['a', 'b']) {
+      document.getElementById(id).className = 'wow fadeIn';
+    }
+  });
+  await expectRevealed(page, ['a']);
+  await expect(page.locator('#b')).toHaveAttribute('data-wow-state', 'waiting');
+  await scrollTo(page, '#b');
+  await expectRevealed(page, ['a', 'b']);
+});
+
+test('lets go of endless animations that are removed', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'garbage collection is not predictable elsewhere');
+  await setup(page, '<div id="parent"></div>');
+  await page.evaluate(() => {
+    document.querySelector('#parent').innerHTML = `<p class="wow pulse" data-wow-iteration="infinite">A</p>`.repeat(5);
+    window.references = [...document.querySelectorAll('.wow')].map((box) => new WeakRef(box));
+  });
+  await expect(page.locator('.wow.animated')).toHaveCount(5);
+  await settle(page);
+  await page.evaluate(() => document.querySelector('#parent').replaceChildren());
+  await expect.poll(async () => {
+    await page.requestGC();
+    return page.evaluate(() => window.references.filter((reference) => reference.deref()).length);
+  }).toBe(0);
+});
+
+test.describe('data-wow-stagger', () => {
+  const item = (id, attributes = '') => `<div id="${id}" class="wow fadeIn" ${BOX} ${attributes}></div>`;
+  const delays = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.wow')].map((box) => (
+    [box.id, Number(parseFloat(getComputedStyle(box).animationDelay).toFixed(3))]
+  ))));
+
+  test('shows what comes into view together one by one, and starts again for the rest', async ({ page }) => {
+    await setup(page, `
+      <div data-wow-stagger="100ms">${item('a')}${item('b')}${item('c', 'data-wow-delay="1s"')}${GAP}${item('d')}${item('e')}</div>`);
+    await expectRevealed(page, ['a', 'b', 'c']);
+    expect(await delays(page)).toMatchObject({ a: 0, b: 0.1, c: 1.2 });
+    await scrollTo(page, '#e');
+    await expectRevealed(page, ['a', 'b', 'c', 'd', 'e']);
+    expect(await delays(page)).toMatchObject({ d: 0, e: 0.1 });
+  });
+
+  test('counts each parent on its own, and leaves other elements alone', async ({ page }) => {
+    await setup(page, `
+      <div data-wow-stagger="0.1s">${item('a')}${item('b')}</div>
+      <div data-wow-stagger="0.2s">${item('c')}${item('d')}</div>${item('e')}`);
+    await expectRevealed(page, ['a', 'b', 'c', 'd', 'e']);
+    expect(await delays(page)).toEqual({ a: 0, b: 0.1, c: 0, d: 0.2, e: 0 });
+  });
+
+  test('limits the wait, and ignores a value that is not a time', async ({ page }) => {
+    await setup(page, `
+      <div data-wow-stagger="0.4s">${item('a')}${item('b')}${item('c')}</div>
+      <div data-wow-stagger="0.4s" style="--wow-stagger-max: 2s">${item('d')}${item('e')}${item('f')}</div>
+      <div data-wow-stagger="100">${item('g')}${item('h')}</div>`.replaceAll('height: 100px', 'height: 20px'));
+    await expect.poll(() => delays(page)).toEqual({ a: 0, b: 0.4, c: 0.5, d: 0, e: 0.4, f: 0.8, g: 0, h: 0 });
+  });
+
+  test('works for elements added later, and near the end of the page', async ({ page }) => {
+    await setup(page, `<div id="list" data-wow-stagger="0.1s" style="padding-top: 400px"></div>`, { offset: 9999 });
+    await page.evaluate((html) => { document.querySelector('#list').innerHTML = html; }, `${item('a')}${item('b')}`);
+    await expectRevealed(page, ['a', 'b']);
+    expect(await delays(page)).toEqual({ a: 0, b: 0.1 });
+  });
+
+  test('does not wait with reduced motion, or for the keyboard', async ({ page }) => {
+    await setup(page, `${GAP}<div data-wow-stagger="0.1s">${item('a')}${item('b', 'tabindex="0"')}</div>${GAP}`, { offset: 9999 });
+    await page.locator('#b').focus();
+    await expectRevealed(page, ['b']);
+    expect(await delays(page)).toMatchObject({ b: 0 });
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await setup(page, `<div data-wow-stagger="0.1s">${item('a')}${item('b')}</div>`);
+    await expectRevealed(page, ['a', 'b']);
+    expect(await delays(page)).toEqual({ a: 0, b: 0 });
+  });
+});
+
+test('stopping in the callback keeps the other elements waiting', async ({ page }) => {
+  await setup(page, '');
+  await page.evaluate(() => {
+    window.wow.destroy();
+    const wow = new WOW({ callback: (box) => { window.revealed.push(box.id); wow.destroy(); } });
+    document.body.innerHTML = '<p id="a" class="wow fadeIn">A</p><p id="b" class="wow fadeIn">B</p>';
+    wow.init();
+  });
+  await settle(page);
+  expect(await revealed(page)).toEqual(['a']);
+  await expect(page.locator('#b')).toHaveAttribute('data-wow-state', 'shown'); // without an animation
+});
+
 test('stays small', async () => {
-  expect(gzipSync(await readFile(path('dist/wow.min.js'))).length).toBeLessThan(2048);
+  expect(gzipSync(await readFile(path('dist/wow.min.js'))).length).toBeLessThan(2816);
   expect(gzipSync(await readFile(path('dist/wow.min.css'))).length).toBeLessThan(2048);
 });

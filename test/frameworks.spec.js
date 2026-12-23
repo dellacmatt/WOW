@@ -63,6 +63,28 @@ test('useWow() runs while the component is mounted, also in strict mode', async 
   expect(errors.filter((text) => !text.includes('React DevTools'))).toEqual([]);
 });
 
+test('useWow() keeps playing when a class changes', async ({ page }) => {
+  const errors = await run(page, `
+    import { createElement as h, useState } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { useWow } from 'wowjs/react';
+    function App() {
+      const [active, setActive] = useState('');
+      useWow();
+      window.change = () => setActive('active ');
+      return h('p', { id: 'a', className: active + 'wow fadeIn', 'data-wow-duration': '10s' }, 'A');
+    }
+    createRoot(document.getElementById('app')).render(h(App));
+  `);
+  const a = page.locator('#a');
+  await expect(a).toHaveClass('wow fadeIn animated');
+  await a.evaluate((element) => { [window.animation] = element.getAnimations(); });
+  await page.evaluate(() => window.change());
+  await expect(a).toHaveClass('active wow fadeIn animated');
+  expect(await a.evaluate((element) => element.getAnimations()[0] === window.animation)).toBe(true); // not started again
+  expect(errors.filter((text) => !text.includes('React DevTools'))).toEqual([]);
+});
+
 test('v-wow sets the animation, and survives a changing class', async ({ page }) => {
   const errors = await run(page, `
     import { createApp, h, ref, resolveDirective, withDirectives } from 'vue';
@@ -98,6 +120,31 @@ test('v-wow sets the animation, and survives a changing class', async ({ page })
   await page.evaluate(() => window.unmount());
   expect(errors).toEqual([]);
 });
+
+for (const animateClass of [undefined, 'one two']) {
+  test(`v-wow keeps playing when a class changes, with animateClass ${animateClass}`, async ({ page }) => {
+    const errors = await run(page, `
+      import { createApp, h, ref, resolveDirective, withDirectives } from 'vue';
+      import { WowPlugin } from 'wowjs/vue';
+      const active = ref(false);
+      window.change = () => { active.value = true; };
+      createApp({
+        render: () => withDirectives(
+          h('p', { id: 'a', class: { active: active.value } }, 'A'),
+          [[resolveDirective('wow'), { animation: 'fadeIn', duration: '10s' }]],
+        ),
+      }).use(WowPlugin, { animateClass: ${JSON.stringify(animateClass)} }).mount('#app');
+    `);
+    const a = page.locator('#a');
+    const names = animateClass ?? 'animated';
+    await expect(a).toHaveClass(`wow fadeIn ${names}`);
+    await a.evaluate((element) => { [window.animation] = element.getAnimations(); });
+    await page.evaluate(() => window.change());
+    await expect(a).toHaveClass(`active wow fadeIn ${names}`);
+    expect(await a.evaluate((element) => element.getAnimations()[0] === window.animation)).toBe(true); // not started again
+    expect(errors).toEqual([]);
+  });
+}
 
 test('both work on a server', async () => {
   const { createElement } = await import('react');

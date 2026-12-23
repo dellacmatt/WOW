@@ -57,7 +57,7 @@ function isTooLate(box) {
 
 function isMobile() {
   // iPads identify as Macs, but no Mac has a touch screen.
-  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 }
 
@@ -112,7 +112,7 @@ export class WOW {
   };
   #onFocus = ({ target }) => {
     for (let box = target; box; box = box.parentElement) {
-      if (this.#tracked.has(box) && !this.#shown.has(box)) {
+      if (this.#isWaiting(box)) {
         this.show(box);
       }
     }
@@ -144,8 +144,8 @@ export class WOW {
     }
     this.#running = true;
     document.addEventListener('focusin', this.#onFocus);
-    window.addEventListener('scroll', this.#onScroll, { capture: true, passive: true });
-    window.addEventListener('resize', this.#onScroll);
+    addEventListener('scroll', this.#onScroll, true);
+    addEventListener('resize', this.#onScroll);
 
     if (this.config.live && !this.#mutationObserver) {
       this.#mutationObserver = new MutationObserver((records) => this.#onMutation(records));
@@ -153,6 +153,7 @@ export class WOW {
         childList: true,
         subtree: true,
         attributeFilter: ['class'],
+        attributeOldValue: true,
       });
     }
 
@@ -165,8 +166,8 @@ export class WOW {
    */
   stop() {
     document.removeEventListener('DOMContentLoaded', this.#onReady);
-    window.removeEventListener('scroll', this.#onScroll, { capture: true });
-    window.removeEventListener('resize', this.#onScroll);
+    removeEventListener('scroll', this.#onScroll, true);
+    removeEventListener('resize', this.#onScroll);
     this.#running = false;
     this.#endObserver?.disconnect();
     this.#endObserver = null;
@@ -189,7 +190,7 @@ export class WOW {
     this.#pauseObserver = null;
     for (const box of this.#find(document)) {
       box.style.animationPlayState = '';
-      if (this.#tracked.has(box) && !this.#shown.has(box)) {
+      if (this.#isWaiting(box)) {
         this.#shown.add(box);
         unhide(box);
       }
@@ -244,11 +245,12 @@ export class WOW {
 
   #onMutation(records) {
     const parents = new Set();
-    for (const { type, target, addedNodes } of records) {
+    for (const { type, target, addedNodes, oldValue } of records) {
       if (type === 'attributes') {
         if (target.parentNode && this.#isNew(target)) {
           parents.add(target.parentNode);
         }
+        this.#keepPlaying(target, oldValue ?? '');
       } else if ([...addedNodes].some((node) => node.nodeType === Node.ELEMENT_NODE)) {
         parents.add(target);
       }
@@ -256,8 +258,33 @@ export class WOW {
     parents.forEach((parent) => this.#track(parent));
   }
 
+  #isBox(element) {
+    return element.matches(`.${this.config.boxClass}`);
+  }
+
   #isNew(element) {
-    return element.matches(`.${this.config.boxClass}`) && !this.#tracked.has(element) && !this.#shown.has(element);
+    return this.#isBox(element) && !this.#tracked.has(element) && !this.#shown.has(element);
+  }
+
+  #isWaiting(box) {
+    return this.#tracked.has(box) && !this.#shown.has(box);
+  }
+
+  #animateClasses() {
+    return this.config.animateClass.split(/\s+/).filter(Boolean);
+  }
+
+  /** React and Vue replace all classes when one of them changes: put ours back. */
+  #keepPlaying(box, oldValue) {
+    const classes = this.#animateClasses();
+    const before = oldValue.split(/\s+/);
+    const others = (names) => names.filter((name) => name && !classes.includes(name)).sort().join();
+    if (
+      this.#shown.has(box) && this.#isBox(box) && classes.every((name) => before.includes(name)) &&
+      others(before) !== others([...box.classList]) // or somebody only removed ours, to stop it
+    ) {
+      box.classList.add(...classes);
+    }
   }
 
   /** Hide the new boxes inside of `parent`, and wait for them to be on screen. */
@@ -308,14 +335,12 @@ export class WOW {
         for (const { target, isIntersecting } of entries) {
           if (isIntersecting) {
             observer.unobserve(target);
-            if (!this.#shown.has(target)) {
+            if (this.#isWaiting(target)) {
               this.show(target);
             }
           }
         }
-        if (entries.some((entry) => !entry.isIntersecting)) {
-          this.#revealAtEnd();
-        }
+        this.#revealAtEnd();
       }, {
         root,
         rootMargin: `0px 0px ${margin} 0px`,
@@ -334,13 +359,13 @@ export class WOW {
       const container = this.#container();
       for (const { target, isIntersecting } of entries) {
         this.#endObserver?.unobserve(target); // only look once, until the next call
-        if (isIntersecting && !this.#shown.has(target) && isAtEnd(target, container)) {
+        if (isIntersecting && this.#isWaiting(target) && isAtEnd(target, container)) {
           this.show(target);
         }
       }
     });
     for (const box of this.#find(document)) {
-      if (this.#tracked.has(box) && !this.#shown.has(box)) {
+      if (this.#isWaiting(box)) {
         this.#endObserver.observe(box);
       }
     }
@@ -377,7 +402,7 @@ export class WOW {
 
   /** Show an element and play its animation, again if it was shown before. */
   show(box) {
-    const classes = this.config.animateClass.split(/\s+/).filter(Boolean);
+    const classes = this.#animateClasses();
 
     if (this.#shown.has(box)) {
       holdAnimation(box);
@@ -385,11 +410,15 @@ export class WOW {
     }
     this.#shown.add(box);
     unhide(box);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Skip to the end, also with other stylesheets than ours.
+      box.style.cssText += ';animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important';
+    }
     box.classList.add(...classes);
 
     const onEnd = (event) => {
       // Animation events bubble: ignore the ones from inside of the box.
-      if (event.target === box) {
+      if (event.target === box && !event.pseudoElement) {
         box.classList.remove(...classes);
         box.removeEventListener('animationend', onEnd);
       }

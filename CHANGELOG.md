@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.2.0 (2026-12-23)
 
 ### Fixed
 
@@ -11,6 +11,10 @@
 - Elements are picked up after the `<body>` is replaced, such as by Turbo, and when they
   get the `wow` class later.
 - Endless animations that are removed from the page no longer stay in memory.
+- Reduced motion is respected with any `animateClass` and stylesheet.
+- An animation that ends on `::before` or `::after` no longer cuts the reveal short.
+- The animation keeps playing when React or Vue change a class of the element. This needs
+  the `live` option, which is on by default.
 
 ## 2.1.0 (2026-12-16)
 

@@ -158,6 +158,28 @@ test.describe('animation', () => {
     await expect(page.locator('#rect')).toHaveClass('animated fadeIn');
   });
 
+  test('ignores animations ending on ::before and ::after', async ({ page }) => {
+    await setup(page, `
+      <style>
+        @keyframes mark { from { color: red; } }
+        #a.animated::before { content: ''; animation: mark 20ms; }
+      </style>
+      <div id="a" class="wow fadeIn" ${BOX} data-wow-duration="10s"></div>`);
+    await settle(page);
+    await expect(page.locator('#a')).toHaveClass('wow fadeIn animated');
+  });
+
+  test('can be stopped by removing the class', async ({ page }) => {
+    await setup(page, `<div id="a" class="wow pulse" ${BOX} data-wow-iteration="infinite"></div>`);
+    const a = page.locator('#a');
+    await expect(a).toHaveClass('wow pulse animated');
+    await a.evaluate((element) => element.classList.remove('animated'));
+    await settle(page);
+    await a.evaluate((element) => element.classList.add('other'));
+    await settle(page);
+    await expect(a).toHaveClass('wow pulse other');
+  });
+
   test('animates SVG elements', async ({ page }) => {
     const errors = await setup(page, `
       <svg width="100" height="100"><g id="a" class="wow zoomIn" data-wow-duration="10s"><rect width="50" height="50"/></g></svg>`);
@@ -459,6 +481,21 @@ test.describe('environments', () => {
     await setup(page, `<div id="a" class="wow fadeIn" ${BOX} data-wow-duration="60s" data-wow-delay="60s" data-wow-iteration="infinite"></div>`);
     await expect(page.locator('#a')).toHaveClass('wow fadeIn');
     await expect(page.locator('#a')).toHaveCSS('opacity', '1');
+  });
+
+  test('respects reduced motion with other animation libraries', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await setup(page, `
+      <style>
+        @keyframes custom { from { opacity: 0; } }
+        .custom { animation: custom 60s 60s infinite both; }
+      </style>
+      <div id="a" class="wow custom" ${BOX}></div>
+      <div id="b" class="wow custom" ${BOX} data-wow-duration="60s" data-wow-delay="60s" data-wow-iteration="infinite"></div>`, { animateClass: 'other' });
+    for (const id of ['#a', '#b']) {
+      await expect(page.locator(id)).toHaveClass('wow custom');
+      await expect(page.locator(id)).toHaveCSS('opacity', '1');
+    }
   });
 
   test('can be loaded on a server, as a module or with require()', async () => {

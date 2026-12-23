@@ -14,7 +14,7 @@ Reveal CSS animations as you scroll down a page.
 - No dependencies. The animations are included.
 - Picks up elements added to the page later.
 - Works with keyboards and screen readers, and respects reduced motion.
-- About 2.8 KB of JavaScript, compressed. React and Vue helpers are included.
+- About 2.9 KB of JavaScript, compressed. React and Vue helpers are included.
 
 ## Install
 

@@ -601,11 +601,41 @@ test.describe('inside of a hidden parent', () => {
     });
   }
 
-  test('keeps the transition of the style attribute', async ({ page }) => {
-    await setup(page, `<div id="menu" style="visibility: hidden"><div id="a" class="wow fadeIn" style="height: 100px; transition: color 3s"></div></div>`);
+  for (const transition of [
+    'transition: color 3s',
+    'transition-duration: 2s',
+    'transition: color 3s !important',
+    'transition-delay: 1s !important; transition-duration: 2s',
+    '--t: color 3s; transition: var(--t)',
+  ]) {
+    test(`keeps "${transition}" of the style attribute`, async ({ page }) => {
+      await setup(page, `<p id="same" style="${transition}"></p>
+        <div id="menu" style="visibility: hidden"><div id="a" class="wow fadeIn" style="height: 100px; ${transition}"></div></div>`);
+      await expect(page.locator('#a')).toHaveCSS('transition-property', 'visibility');
+      await style(page, 'visibility', 'visible');
+      await expectRevealed(page, ['a']);
+      const read = (id) => page.evaluate((id) => {
+        const { style } = document.getElementById(id);
+        return ['transition', 'transition-property', 'transition-duration', 'transition-delay']
+          .map((name) => [name, style.getPropertyValue(name), style.getPropertyPriority(name)]);
+      }, id);
+      expect(await read('a')).toEqual(await read('same'));
+    });
+  }
+
+  test('works with several instances, when one of them is destroyed', async ({ page }) => {
+    const errors = await setup(page, '');
+    await page.evaluate((html) => {
+      window.wow.destroy();
+      document.body.innerHTML = html;
+      const other = new WOW().init();
+      window.wow = new WOW({ callback: (box) => window.revealed.push(box.id) }).init();
+      other.destroy();
+    }, `${menu()}<div id="c" class="wow fadeIn" ${BOX}></div>`);
+    await expectRevealed(page, ['c']);
     await style(page, 'visibility', 'visible');
-    await expectRevealed(page, ['a']);
-    await expect(page.locator('#a')).toHaveCSS('transition-property', 'color');
+    await expectRevealed(page, ['c', 'a', 'b']);
+    expect(errors).toEqual([]);
   });
 
   test('also when it was not displayed in between', async ({ page }) => {

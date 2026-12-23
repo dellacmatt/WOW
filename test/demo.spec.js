@@ -232,3 +232,70 @@ test('the doge puts on sunglasses when you click it', async ({ page }) => {
   await expect(page.locator('.shades')).toHaveCSS('opacity', '1');
   expect(errors).toEqual([]);
 });
+
+test('the hunt counts each hidden doge once', async ({ page }) => {
+  const errors = await open(page);
+  const hidden = page.locator('.hidden-doge');
+  await expect(hidden).toHaveCount(10);
+  await hidden.first().focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#counter')).toHaveText('1 of 10 doges found');
+  for (const doge of (await hidden.all()).slice(1)) await doge.evaluate((button) => button.click());
+  await expect(page.locator('#hunt-status')).toHaveText('All doges found. Such hunter, wow.');
+  await expect(page.locator('.rain .gold').first()).toBeAttached();
+  expect(errors).toEqual([]);
+});
+
+test('every hidden doge can be clicked', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // so that nothing moves in front of them
+  await open(page);
+  for (const doge of await page.locator('.hidden-doge').all()) await doge.click();
+  await expect(page.locator('#counter')).toHaveText('all doges found, such hunter');
+});
+
+test('a doge of your own travels in a link', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } });
+  });
+  const errors = await open(page, '?doge=lion&says=such+<b>test</b>,very+link&move=swing#maker', '#maker-stage .wow');
+  const stage = page.locator('#maker-stage');
+  await expect(stage.locator('.sticker')).toHaveText(['such <b>test</b>', 'very link']);
+  await expect(stage.locator('img')).toHaveAttribute('src', /lion/);
+  await expect(stage.locator('img')).toHaveClass(/swing/);
+  await page.fill('[name=says]', 'one, two, three, four, five');
+  await expect(stage.locator('.sticker')).toHaveCount(4);
+  await page.click('[data-copy=maker]');
+  await expect(page.locator('[data-copy=maker]')).toHaveText('Copied');
+  const link = new URL(await page.evaluate(() => window.copied));
+  expect(Object.fromEntries(link.searchParams)).toEqual({ doge: 'lion', says: 'one,two,three,four', move: 'swing' });
+  expect(link.hash).toBe('#maker');
+  expect(errors).toEqual([]);
+});
+
+test('the button fires doges when you hold it', async ({ page }) => {
+  const errors = await open(page);
+  const button = page.locator('#panic');
+  await button.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
+  const box = await button.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(2000);
+  await page.mouse.up();
+  await expect(button).toHaveText('Such boom');
+  expect(await page.locator('.rain img').count()).toBeGreaterThan(20);
+  expect(errors).toEqual([]);
+});
+
+test('night mode turns on and off', async ({ page }) => {
+  const errors = await open(page);
+  const button = page.getByRole('button', { name: 'Night mode' });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('body')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await button.click();
+  await expect(page.locator('body')).toHaveCSS('color', 'rgb(35, 31, 32)');
+  expect(errors).toEqual([]);
+});

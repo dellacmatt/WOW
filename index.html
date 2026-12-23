@@ -16,7 +16,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="The word WOW in big pink letters, with a doge for an O">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#fff3cf">
   <link rel="stylesheet" href="dist/wow.css">
   <link rel="stylesheet" href="css/demo.css">
 </head>
@@ -29,6 +29,7 @@
         <strong>WOW.js</strong>
         <a href="#playground">Playground</a>
         <a href="https://github.com/dellacmatt/WOW">GitHub</a>
+        <button type="button" class="night" id="night" aria-pressed="false" aria-label="Night mode"><i></i></button>
       </nav>
 
       <h1 class="letters">
@@ -327,6 +328,34 @@ Much of what you remember is about version 1. Follow these rules instead:
       </div>
     </section>
 
+    <section class="card maker" id="maker">
+      <div class="wrap">
+        <h2>Make your own doge</h2>
+        <p>Give it thoughts and a move, then send it to someone who needs it.</p>
+        <div class="maker-grid">
+          <form id="maker-form" class="maker-form">
+            <label>Thoughts, up to four, with commas
+              <input type="text" name="says" maxlength="90" autocomplete="off" value="such deploy, very friday, much brave, wow">
+            </label>
+            <fieldset>
+              <legend>Doge</legend>
+              <div class="faces" id="faces"></div>
+            </fieldset>
+            <label>Move
+              <select name="move"></select>
+            </label>
+            <div class="buttons">
+              <button type="submit" class="button">Make it wow</button>
+              <button type="button" class="button button--ink" id="maker-random">Surprise me</button>
+              <button type="button" class="button button--ink" data-copy="maker">Copy link</button>
+              <button type="button" class="button button--ink" id="maker-save">Save picture</button>
+            </div>
+          </form>
+          <div class="maker-stage" id="maker-stage" role="img"></div>
+        </div>
+      </div>
+    </section>
+
     <section class="card container-section">
       <div class="wrap container-grid">
         <div>
@@ -350,6 +379,7 @@ Much of what you remember is about version 1. Follow these rules instead:
     </div>
     <p class="footer-line" id="goodbye">Go make something wow.</p>
     <button type="button" class="panic" id="panic">Do not press</button>
+    <p class="panic-hint">And do not hold it, either.</p>
     <div class="footer-links">
       <p><a href="https://github.com/dellacmatt/WOW">Read the docs on GitHub</a></p>
       <p>Use it with <a href="examples/react.html">React</a> or <a href="examples/vue.html">Vue</a></p>
@@ -357,9 +387,11 @@ Much of what you remember is about version 1. Follow these rules instead:
     </div>
   </footer>
 
-  <p class="counter" id="counter" aria-hidden="true"><b>0</b> wow</p>
+  <p class="counter" id="counter" aria-hidden="true"><b>0</b> of 10 doges found</p>
+  <p class="sr-only" id="hunt-status" role="status"></p>
 
   <script src="dist/wow.js"></script>
   <script src="js/demo.js"></script>
+  <script src="js/doge.js"></script>
 </body>
 </html>

@@ -9,7 +9,8 @@ Reveal CSS animations as you scroll down a page. Much scroll, very reveal.
 [![The WOW.js demo page: the word WOW with a doge for an O, then doges that slide, roll and bounce into view while scrolling](assets/demo.gif)](https://dellacmatt.github.io/WOW/)
 
 **[See the live demo](https://dellacmatt.github.io/WOW/)**, with the doges of the first one from 2014. Try every
-animation in its [playground](https://dellacmatt.github.io/WOW/#playground), and do not press the button at the end.
+animation in its [playground](https://dellacmatt.github.io/WOW/#playground), [make your own doge](https://dellacmatt.github.io/WOW/#maker), find the ten hidden
+ones, and do not press the button at the end.
 
 - Add a class to an element, and it animates when it comes into view.
 - No dependencies. The animations are included.

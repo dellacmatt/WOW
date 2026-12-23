@@ -1,5 +1,5 @@
 'use client';
-/*! WOW.js 2.2.0 | MIT | https://github.com/dellacmatt/WOW */
+/*! WOW.js 2.3.0 | MIT | https://github.com/dellacmatt/WOW */
 
 // src/react.js
 import { useEffect } from "react";

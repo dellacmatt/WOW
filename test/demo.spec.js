@@ -21,7 +21,11 @@ async function open(page, query = '', start = '.letter') {
 async function scrollThrough(page) {
   const { height, step } = await page.evaluate(() => ({ height: document.body.scrollHeight, step: innerHeight / 2 }));
   for (let y = 0; y <= height + step; y += step) {
-    await page.evaluate((y) => scrollTo(0, y), y);
+    // Wait until it is drawn: a busy machine could skip a part of the page.
+    await page.evaluate((y) => new Promise((resolve) => {
+      scrollTo(0, y);
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    }), y);
     await page.waitForTimeout(150);
   }
 }
@@ -31,6 +35,7 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
     await page.setViewportSize(viewport);
     const errors = await open(page);
     await scrollThrough(page);
+    expect(errors).toEqual([]);
     await page.click('#menu-button');
     await page.locator('#menu').evaluate((menu) => menu.scrollIntoView({ block: 'end' }));
     await expect.poll(() => forgotten(page)).toEqual([]);

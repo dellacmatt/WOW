@@ -190,3 +190,45 @@ test('the demo adds tiles, and lists every animation', async ({ page }) => {
   });
   expect(missing).toEqual([]);
 });
+
+test('the doges fall when you press the button, can be thrown, and leave', async ({ page }) => {
+  test.slow();
+  const errors = await open(page);
+  await page.locator('#panic').evaluate((button) => button.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
+  await page.click('#panic');
+  const doges = page.locator('.rain img');
+  await expect(doges).toHaveCount(6);
+  await page.waitForTimeout(2500);
+  const box = await doges.last().boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(400, 200, { steps: 5 });
+  const held = await doges.last().boundingBox();
+  expect(Math.abs(held.x + held.width / 2 - 400)).toBeLessThan(5);
+  await page.mouse.up();
+  await expect(doges).toHaveCount(0, { timeout: 25000 });
+  await expect(page.locator('.rain > *')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('no doges fall with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  await page.click('#panic');
+  await expect(page.locator('#panic')).toHaveText('I said no');
+  await expect(page.locator('.rain > *')).toHaveCount(0);
+});
+
+test('the doge puts on sunglasses when you click it', async ({ page }) => {
+  const errors = await open(page);
+  await expect(page.locator('.portal .letter')).toHaveAttribute('data-wow-state', 'shown');
+  await page.waitForTimeout(2000); // the end of its entrance
+  const { width } = page.viewportSize();
+  const doge = await page.locator('.portal image').boundingBox();
+  await page.mouse.click(width / 2, doge.y + doge.height / 2);
+  await expect(page.locator('.shades')).toHaveClass(/shades--on/);
+  await page.mouse.move(0, 0);
+  await expect(page.locator('.shades')).toHaveCSS('opacity', '1');
+  expect(errors).toEqual([]);
+});

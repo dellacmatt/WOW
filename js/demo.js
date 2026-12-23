@@ -2,7 +2,12 @@ const byId = (id) => document.getElementById(id);
 const all = (selector, parent = document) => [...parent.querySelectorAll(selector)];
 const random = (list) => list[Math.floor(Math.random() * list.length)];
 
-const COLORS = ['var(--yellow)', 'var(--coral)', 'var(--white)', 'var(--ink)'];
+/* The colors, doges and words of the very first demo, from 2014. */
+const COLORS = ['var(--green)', 'var(--yellow)', 'var(--blue)', 'var(--pink)', 'var(--purple)'];
+const DOGES = ['sushi.gif', 'lion.jpg', 'rainbow.gif', 'flowers.jpg', 'many.gif', 'astronaut.gif', 'sleepy.gif',
+  'masked.gif', 'deal.gif', 'shades.gif', 'bread.jpg', 'puppy.gif', 'grumpy.gif'].map((file) => `assets/doge/${file}`);
+const WORDS = ['such easy', 'very JS', 'WOW', 'no jquery', 'many anims', 'aint joke', 'how small', '3 kB only', 'such scroll',
+  'reveal now', 'so impress', 'much CSS', 'very smooth'];
 const ENTRANCES = ['zoomIn', 'flipInY', 'rotateIn', 'bounceIn', 'flipInX', 'rollIn'];
 const ATTENTION = ['bounce', 'rubberBand', 'shake', 'swing', 'tada', 'wobble', 'jello', 'heartBeat'];
 
@@ -57,22 +62,6 @@ all('.word', goodbye).forEach((word) => {
   }));
 });
 
-/* Confetti around the letters: left, top, size, depth, shape */
-[
-  [4, 14, 64, 30, 'dot'], [17, 10, 36, -20, 'wedge'], [33, 13, 52, 44, 'quarter'], [47, 8, 30, -34, 'dot'],
-  [58, 15, 44, 24, 'ring'], [71, 9, 58, -26, 'wedge'], [86, 16, 40, 38, 'dot'], [95, 34, 70, -18, 'quarter'],
-  [1, 42, 44, -40, 'ring'], [2, 66, 56, 26, 'wedge'], [52, 70, 42, -30, 'dot'], [54, 88, 64, 34, 'quarter'],
-  [63, 76, 34, -22, 'wedge'], [66, 90, 48, 28, 'ring'], [93, 62, 52, -36, 'dot'], [83, 74, 34, 46, 'quarter'],
-].forEach(([left, top, size, depth, shape], i) => {
-  const piece = document.createElement('div');
-  const from = `bounceIn${top < 30 ? 'Down' : top > 70 ? 'Up' : left < 50 ? 'Left' : 'Right'}`;
-  piece.style.cssText = `left: ${left}%; top: ${top}%; --size: clamp(16px, ${size / 13}vw, ${size}px);
-    --depth: ${depth}; --color: ${COLORS[i % COLORS.length]}; --pace: ${3 + (i % 5)}s`;
-  piece.className = shape;
-  piece.innerHTML = `<div class="wow ${from}" style="position: static" data-wow-delay="${0.4 + i * 0.05}s"><i></i></div>`;
-  byId('confetti').append(piece);
-});
-
 /* Eyes that follow the pointer */
 addEventListener('pointermove', ({ clientX, clientY }) => {
   const hero = byId('hero');
@@ -89,12 +78,18 @@ addEventListener('pointermove', ({ clientX, clientY }) => {
 }, { passive: true });
 
 all('.letter').forEach((letter) => letter.addEventListener('click', () => poke(letter)));
+const shades = document.querySelector('.shades');
+document.querySelector('.portal').addEventListener('click', () => {
+  shades.classList.toggle('shades--on');
+  bork();
+});
 
-/* Dominoes */
-for (let i = 0; i < 22; i++) {
+/* Dominoes, each with a doge on top */
+for (let i = 0; i < 17; i++) {
   const domino = document.createElement('i');
   domino.className = 'wow stand-up';
-  domino.style.cssText = `--i: ${i}; --color: ${['var(--blue)', 'var(--coral)', 'var(--yellow)', 'var(--ink)'][i % 4]}`;
+  domino.style.cssText = `--i: ${i}; --color: ${COLORS[i % COLORS.length]}`;
+  domino.style.setProperty('--doge', `url("${new URL(DOGES[1 + (i * 5) % 12], document.baseURI)}")`);
   byId('dominoes').append(domino);
 }
 
@@ -115,7 +110,21 @@ function addTiles(total) {
   for (let i = start; i < start + total; i++) {
     const row = Math.floor(i / 8);
     const tile = document.createElement('div');
-    tile.className = `tile tile--${(i * 7 + row * 3) % 10} wow ${ENTRANCES[(i * 5 + row) % ENTRANCES.length]}`;
+    tile.className = `tile wow ${ENTRANCES[(i * 5 + row) % ENTRANCES.length]}`;
+    // Doges and words take turns, like on a chessboard.
+    if ((i + row) % 2) {
+      tile.classList.add('tile--word');
+      tile.textContent = WORDS[(i >> 1) % WORDS.length];
+      const color = COLORS[(i * 3 + row) % COLORS.length];
+      tile.style.background = color;
+      // White is only readable on the darker ones.
+      if (/pink|purple/.test(color)) tile.style.color = 'var(--white)';
+    } else {
+      const doge = document.createElement('img');
+      doge.src = DOGES[(i >> 1) % DOGES.length];
+      doge.alt = '';
+      tile.append(doge);
+    }
     tile.dataset.wowDelay = `${((i - start) % 8) * 0.07}s`;
     mosaic.append(tile);
   }
@@ -207,7 +216,7 @@ function fullExample() {
   <style>
     body { margin: 0; padding-bottom: 60vh; font: 24px/1.5 sans-serif; text-align: center; overflow-x: clip; }
     p { height: 120vh; margin: 0; padding-top: 40vh; box-sizing: border-box; }
-    .wow { width: 200px; margin: 0 auto 24px; padding: 80px 0; background: #ffe11a; }
+    .wow { width: 200px; margin: 0 auto 24px; padding: 80px 0; background: #ffcc35; border-radius: 50%; }
   </style>
 </head>
 <body>
@@ -248,17 +257,207 @@ const feed = byId('feed');
 for (let i = 0; i < 14; i++) {
   const row = document.createElement('div');
   row.className = `feed-row feed-wow ${['bounceInLeft', 'bounceInRight', 'flipInX', 'lightSpeedIn'][i % 4]}`;
-  row.textContent = i + 1;
+  row.textContent = `${i + 1} ${['wow', 'such wow', 'very wow', 'many wow', 'so wow'][i % 5]}`;
   feed.append(row);
 }
 new WOW({ boxClass: 'feed-wow', scrollContainer: feed, offset: 30, callback: count }).init();
 
-/* You were told not to press it */
-const WARNINGS = ['Do not press', 'I said no', 'Stop it', 'Why?!', 'Fine. Again.'];
+/* Borks, once you ask for them */
+let audio;
+function bork() {
+  if (!audio || audio.state !== 'running') return;
+  const pitch = 0.7 + Math.random() * 0.8;
+  for (const start of [audio.currentTime, audio.currentTime + 0.16]) {
+    const voice = audio.createOscillator();
+    const volume = audio.createGain();
+    voice.type = 'sawtooth';
+    voice.frequency.setValueAtTime(300 * pitch, start);
+    voice.frequency.linearRampToValueAtTime(520 * pitch, start + 0.03);
+    voice.frequency.exponentialRampToValueAtTime(140 * pitch, start + 0.12);
+    volume.gain.setValueAtTime(0.0001, start);
+    volume.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+    volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.13);
+    voice.connect(volume).connect(audio.destination);
+    voice.start(start);
+    voice.stop(start + 0.14);
+  }
+}
+byId('sound').addEventListener('click', async ({ currentTarget }) => {
+  audio ??= new AudioContext();
+  const on = currentTarget.getAttribute('aria-pressed') === 'false';
+  currentTarget.setAttribute('aria-pressed', on);
+  currentTarget.textContent = on ? 'Turn borks off' : 'Turn borks on';
+  await (on ? audio.resume() : audio.suspend());
+  bork();
+});
+
+/* Doge rain: they bounce, you can throw them, and they leave after a while */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const sky = document.createElement('div');
+sky.className = 'rain';
+sky.setAttribute('aria-hidden', 'true');
+document.body.append(sky);
+let doges = [];
+let last = 0;
+
+function rain(total) {
+  if (calm.matches) return;
+  if (!doges.length) {
+    last = performance.now();
+    requestAnimationFrame(fall);
+  }
+  for (let i = 0; i < total && doges.length < (innerWidth < 760 ? 24 : 45); i++) {
+    const size = (innerWidth < 760 ? 48 : 72) + Math.random() * 50;
+    const element = document.createElement('img');
+    element.src = random(DOGES);
+    element.alt = '';
+    element.width = element.height = size;
+    element.draggable = false;
+    const doge = {
+      element, r: size / 2, x: Math.random() * innerWidth, y: -size - Math.random() * innerHeight,
+      vx: (Math.random() - 0.5) * 500, vy: 0, turn: 0, life: 9 + Math.random() * 5, held: false,
+    };
+    element.addEventListener('pointerdown', (event) => {
+      element.setPointerCapture(event.pointerId);
+      Object.assign(doge, { held: true, vx: 0, vy: 0, life: 9, moved: event.timeStamp });
+      bork();
+    });
+    element.addEventListener('pointermove', (event) => {
+      if (!doge.held) return;
+      const time = Math.max(8, event.timeStamp - doge.moved) / 1000;
+      doge.vx = doge.vx * 0.5 + (event.clientX - doge.x) / time * 0.5;
+      doge.vy = doge.vy * 0.5 + (event.clientY - doge.y) / time * 0.5;
+      Object.assign(doge, { x: event.clientX, y: event.clientY, moved: event.timeStamp });
+    });
+    const letGo = (event) => {
+      if (event.timeStamp - doge.moved > 100) doge.vx = doge.vy = 0;
+      doge.held = false;
+    };
+    element.addEventListener('pointerup', letGo);
+    element.addEventListener('pointercancel', letGo);
+    element.style.transform = `translateY(${-2 * size}px)`;
+    sky.append(element);
+    doges.push(doge);
+  }
+}
+
+function fall(now) {
+  const time = Math.min(1 / 30, (now - last) / 1000);
+  last = now;
+  for (const doge of doges) {
+    if (doge.held) continue;
+    doge.life -= time;
+    doge.vy += 2200 * time;
+    doge.x += doge.vx * time;
+    doge.y += doge.vy * time;
+    if (doge.x < doge.r || doge.x > innerWidth - doge.r) {
+      doge.x = Math.min(Math.max(doge.x, doge.r), innerWidth - doge.r);
+      doge.vx *= -0.8;
+    }
+    // At the end of its life, a doge falls through the floor.
+    if (doge.life > 0 && doge.y > innerHeight - doge.r) {
+      doge.y = innerHeight - doge.r;
+      doge.vy *= -0.65;
+      doge.vx *= 0.98;
+    }
+    doge.turn += doge.vx * time / doge.r;
+  }
+  doges.forEach((a, i) => {
+    for (const b of doges.slice(i + 1)) {
+      const x = b.x - a.x;
+      const y = b.y - a.y;
+      const distance = Math.hypot(x, y) || 1;
+      const overlap = a.r + b.r - distance;
+      if (overlap <= 0 || a.life <= 0 || b.life <= 0) continue;
+      const [nx, ny] = [x / distance, y / distance];
+      const speed = Math.min(0, (b.vx - a.vx) * nx + (b.vy - a.vy) * ny) * 0.85;
+      for (const [doge, side] of [[a, 1], [b, -1]]) {
+        if (doge.held) continue;
+        doge.x -= side * nx * overlap / 2;
+        doge.y -= side * ny * overlap / 2;
+        doge.vx += side * nx * speed;
+        doge.vy += side * ny * speed;
+      }
+    }
+  });
+  doges = doges.filter((doge) => {
+    const gone = doge.y > innerHeight + 2 * doge.r;
+    if (gone) doge.element.remove();
+    else doge.element.style.transform = `translate(${doge.x - doge.r}px, ${doge.y - doge.r}px) rotate(${doge.turn}rad)`;
+    return !gone;
+  });
+  if (doges.length) requestAnimationFrame(fall);
+}
+
+/** Show a text for a moment. */
+function think(text, keyframes, duration, setup) {
+  if (calm.matches) return;
+  const thought = document.createElement('span');
+  thought.textContent = text;
+  setup(thought);
+  sky.append(thought);
+  thought.animate(keyframes, { duration, easing: 'ease-out' }).onfinish = () => thought.remove();
+}
+
+const CLICKS = [...WORDS, 'much click', 'so finger', 'very press', 'many tap', 'such cursor', 'how pointy'];
+addEventListener('click', ({ clientX, clientY, detail, target }) => {
+  if (!detail || target.closest('select, input, label')) return; // from the keyboard, or busy
+  if (target.closest('.tile, .rain, .face, .wheel, .hypno, .slabs, .menu')) bork();
+  const text = target.querySelector?.(':scope > img[src*=grumpy]') ? 'no.' : random(CLICKS);
+  const tilt = Math.random() * 40 - 20;
+  think(text, [
+    { transform: `translate(-50%, -50%) scale(0) rotate(${-tilt}deg)` },
+    { transform: `translate(-50%, -160%) scale(1.2) rotate(${tilt}deg)`, offset: 0.25 },
+    { transform: `translate(-50%, -190%) scale(1) rotate(${tilt}deg)`, opacity: 1, offset: 0.7 },
+    { transform: `translate(-50%, -300%) scale(1) rotate(${tilt}deg)`, opacity: 0 },
+  ], 1300, (thought) => {
+    thought.style.cssText = `left: ${Math.min(Math.max(clientX, 90), innerWidth - 90)}px; top: ${clientY}px; color: ${random(COLORS)}`;
+  });
+});
+
+function intensify() {
+  const shake = Array.from({ length: 24 }, (_, i) => (
+    { transform: `translate(${(i % 2 ? 1 : -1) * i / 2}px, ${(i % 3 - 1) * i / 3}px) scale(${1 + i / 60})` }
+  ));
+  think('[wow intensifies]', shake, 1800, (thought) => { thought.className = 'intense'; });
+}
+
+/** Turn the whole page around, as seen from the middle of the window. */
+function barrelRoll() {
+  if (calm.matches) return;
+  document.body.style.transformOrigin = `50% ${scrollY + innerHeight / 2}px`;
+  document.body.animate([{ transform: 'none' }, { transform: 'scale(.5) rotate(180deg)' }, { transform: 'rotate(360deg)' }],
+    { duration: 1800, easing: 'ease-in-out' });
+}
+
+/* Type "doge" or "wow" anywhere */
+let typed = '';
+addEventListener('keydown', ({ key, target }) => {
+  if (target.closest?.('select, input')) return;
+  typed = (typed + key.toLowerCase()).slice(-4);
+  if (typed === 'doge' || typed.endsWith('wow')) {
+    typed = '';
+    shades.classList.add('shades--on');
+    rain(25);
+    intensify();
+  }
+});
+
+/* Such lonely, when you look at another tab */
+const { title } = document;
+document.addEventListener('visibilitychange', () => {
+  document.title = document.hidden ? 'so lonely, come back' : title;
+});
+
+/* You were told not to press it: it gets worse each time */
+const WARNINGS = ['Do not press', 'I said no', 'Such rebel', 'Very why', 'Fine. Wow.'];
 let presses = 0;
 byId('panic').addEventListener('click', () => {
   byId('panic').textContent = WARNINGS[++presses % WARNINGS.length];
-  const targets = all('.word, .footer-line .word > span, main p, pre, button, .tile, .slabs i, .dominoes i, .feed-row, .play-box, .footer-links p, .counter')
+  rain(presses * 6);
+  if (presses > 1) intensify();
+  if (presses % WARNINGS.length === WARNINGS.length - 1) barrelRoll();
+  const targets = all('.word, .footer-line .word > span, main p, pre, button, .tile, .slabs div, .dominoes i, .feed-row, .play-box, .footer-links p, .counter')
     .filter((element) => element.dataset.wowState !== 'waiting');
   for (const element of targets) {
     if (element.hasAttribute('data-wow-scrub')) continue;

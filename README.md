@@ -4,11 +4,12 @@
 [![npm](https://img.shields.io/npm/v/wowjs.svg)](https://www.npmjs.com/package/wowjs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Reveal CSS animations as you scroll down a page.
+Reveal CSS animations as you scroll down a page. Much scroll, very reveal.
 
-[![The WOW.js demo page: shapes animate into view while scrolling](assets/demo.gif)](https://dellacmatt.github.io/WOW/)
+[![The WOW.js demo page: the word WOW with a doge for an O, then doges that slide, roll and bounce into view while scrolling](assets/demo.gif)](https://dellacmatt.github.io/WOW/)
 
-**[See the live demo](https://dellacmatt.github.io/WOW/)**
+**[See the live demo](https://dellacmatt.github.io/WOW/)**, with the doges of the first one from 2014. Try every
+animation in its [playground](https://dellacmatt.github.io/WOW/#playground), and do not press the button at the end.
 
 - Add a class to an element, and it animates when it comes into view.
 - No dependencies. The animations are included.
@@ -338,3 +339,7 @@ Version 2 covers fixes first proposed by
 [cusspvz](https://github.com/dellacmatt/WOW/pull/249) and
 [mikelambert](https://github.com/dellacmatt/WOW/pull/236).
 Initiated and designed by [Vincent Le Moign](https://www.webalys.com/).
+
+The demo uses the [Comic Neue](https://github.com/crozynski/comicneue) font, under the
+[SIL Open Font License](assets/fonts/LICENSE.txt). The doge and cat pictures in `assets/doge/` are memes that belong to
+their owners. They are not covered by the MIT license, and are not in the npm package.

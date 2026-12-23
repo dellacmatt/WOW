@@ -28,7 +28,7 @@ jobs:
           rm -rf site/css site/js site/dist site/examples site/assets
           cp -R index.html llms.txt css js dist examples site/
           mkdir site/assets
-          cp assets/icon.svg assets/social.png site/assets/
+          cp -R assets/doge assets/fonts assets/icon.png assets/social.png site/assets/
           cd site
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

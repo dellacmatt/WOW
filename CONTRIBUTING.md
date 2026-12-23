@@ -26,7 +26,8 @@ npm test                 # build, check the types, then test in three browsers
 | `src/css/` | The animations, one file for each group |
 | `dist/` | The built files. Commit them, but do not edit them by hand |
 | `test/` | Tests for the library, the types, the helpers and the demo |
-| `index.html`, `css/`, `js/` | The demo. Open `index.html` to try your changes |
+| `index.html`, `css/`, `js/` | The demo. Open `index.html` to try your changes. Merging to `main` publishes it |
+| `assets/` | The pictures and fonts of the demo, and the animation in the README |
 
 Run one test in one browser with:
 

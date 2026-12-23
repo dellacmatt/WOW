@@ -62,7 +62,8 @@ button {
 
 button:hover { background: var(--coral); }
 
-:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
+/* Dark and light, so that one of them stands out on every background. */
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--white); }
 
 .buttons { display: flex; flex-wrap: wrap; gap: 16px; }
 .button--ink { color: var(--white); background: var(--ink); }
@@ -87,7 +88,7 @@ button:hover { background: var(--coral); }
   gap: 32px;
   min-height: 100vh;
   min-height: 100svh;
-  padding: 24px var(--gutter) 48px;
+  padding: 24px var(--gutter) 84px;
   color: var(--white);
   background: var(--blue);
   overflow: clip;
@@ -114,7 +115,13 @@ button:hover { background: var(--coral); }
 
   /* Scroll through the O, into the yellow section behind it. */
   @supports (animation-timeline: view()) {
-    .hero-track { height: 280vh; view-timeline: --hero; }
+    /* The first section starts on top of the end of the hero, which is yellow by then. */
+    .hero-track { --overlap: 50vh; height: 240vh; margin-bottom: calc(-1 * var(--overlap)); view-timeline: --hero; }
+    .hero-track + main > .act:first-child { background: linear-gradient(transparent var(--overlap, 50vh), var(--yellow) 0); }
+    @media (orientation: portrait) {
+      .hero-track { --overlap: 20vh; }
+      .hero-track + main > .act:first-child { --overlap: 20vh; }
+    }
     .hero { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 0; }
 
     .exit, .portal, .portal-pupil, .hero .bar, .hero-foot, .confetti {
@@ -160,6 +167,10 @@ button:hover { background: var(--coral); }
 
 .install { display: flex; align-items: center; background: var(--ink); }
 .install code { padding: 0 20px; }
+.hero-buttons { display: flex; flex-wrap: wrap; gap: 16px; }
+.try, .ask { min-height: 44px; padding: 8px 20px; font-weight: 700; }
+.try { color: var(--ink); background: var(--yellow); text-decoration: none; transition: background .15s; }
+.try:hover { background: var(--coral); }
 .ask { color: var(--white); background: var(--ink); }
 .ask:hover { color: var(--ink); }
 
@@ -302,16 +313,17 @@ h2 .word { display: inline-block; }
 .tile--9 { background: linear-gradient(var(--blue) 50%, var(--yellow) 50%); }
 
 /* Playground */
-.playground { padding: 120px 0; color: var(--white); background: var(--blue); overflow: hidden; }
+.playground { padding: 120px 0; color: var(--white); background: var(--blue); overflow: clip; }
 
 .play-grid {
   display: grid;
   grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
-  gap: 48px;
+  grid-template-rows: auto 1fr;
+  gap: 32px 48px;
   margin-top: 40px;
 }
 
-.controls { display: grid; gap: 24px; align-content: start; }
+.controls { grid-row: span 2; display: grid; gap: 24px; align-content: start; }
 .controls label { display: block; font-weight: 700; }
 .controls output { float: right; font-variant-numeric: tabular-nums; }
 
@@ -363,6 +375,12 @@ h2 .word { display: inline-block; }
 
 .snippet { display: flex; background: var(--ink); }
 .snippet pre { flex: 1; min-width: 0; }
+
+.less-motion { display: none; max-width: none; margin: 0; padding: 12px 20px; color: var(--ink); background: var(--yellow); }
+@media (prefers-reduced-motion: reduce) { .less-motion { display: block; } }
+
+.play-more { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; align-self: start; }
+.play-more p { margin: 0; }
 
 /* Scroll container */
 .container-section { padding: 120px 0; }
@@ -420,7 +438,8 @@ h2 .word { display: inline-block; }
 }
 
 @media (max-width: 760px) {
-  .hero { padding-bottom: 88px; }
+  .hero { padding-bottom: 40px; }
+  .counter { display: none; }
   .confetti > :nth-child(6), .confetti > :nth-child(n + 10) { display: none; }
   .ribbons + .act { padding-top: 48px; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -436,4 +455,13 @@ h2 .word { display: inline-block; }
   .mosaic { grid-template-columns: repeat(4, 1fr); }
   .mosaic-section, .playground, .container-section { padding: 80px 0; }
   .stage { height: 300px; }
+  .controls { grid-row: auto; }
+  .play-result { order: -1; }
+}
+
+/* On a phone, keep the result in sight while you change the settings. */
+@media (max-width: 760px) and (min-height: 600px) {
+  .stage { height: 220px; }
+  .play-result { position: sticky; top: 0; z-index: 1; align-self: start; }
+  .controls * { scroll-margin-top: 340px; }
 }

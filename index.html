@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WOW.js demo: reveal animations on scroll</title>
   <meta name="description" content="A live demo of WOW.js. Scroll down, and things show up.">
+  <link rel="canonical" href="https://dellacmatt.github.io/WOW/">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dellacmatt.github.io/WOW/">
+  <meta property="og:title" content="WOW.js: reveal animations on scroll">
+  <meta property="og:description" content="Scroll down, and things show up. Add a class to any element, and it animates when it comes into view.">
+  <meta property="og:image" content="https://dellacmatt.github.io/WOW/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The word WOW in big, colorful letters, surrounded by confetti">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="dist/wow.css">
   <link rel="stylesheet" href="css/demo.css">
 </head>
@@ -43,7 +54,10 @@
           <code id="install-code">npm install wowjs</code>
           <button type="button" data-copy="install-code">Copy</button>
         </div>
-        <button type="button" class="ask wow fadeInUp" data-wow-delay="1.3s" data-copy="ai-prompt">Copy prompt for AI</button>
+        <div class="hero-buttons">
+          <a class="try wow fadeInUp" data-wow-delay="1.2s" href="#playground">Try it</a>
+          <button type="button" class="ask wow fadeInUp" data-wow-delay="1.3s" data-copy="ai-prompt">Copy prompt for AI</button>
+        </div>
         <script type="text/plain" id="ai-prompt">Add scroll animations to my page with WOW.js version 2 (npm package: wowjs).
 
 Read the guide first, if you can open links: https://dellacmatt.github.io/WOW/llms.txt
@@ -246,6 +260,14 @@ Much of what you remember is about version 1. Follow these rules instead:
               <pre><code id="snippet"></code></pre>
               <button type="button" data-copy="snippet">Copy</button>
             </div>
+            <p class="less-motion">Your device asks for less motion, so WOW.js skips the animations.</p>
+          </div>
+          <div class="play-more">
+            <button type="button" class="button button--ink" data-copy="example">Copy full example</button>
+            <p>Or open a template on StackBlitz:
+              <a href="https://stackblitz.com/github/dellacmatt/WOW/tree/main/starters/html">HTML</a>,
+              <a href="https://stackblitz.com/github/dellacmatt/WOW/tree/main/starters/react">React</a> or
+              <a href="https://stackblitz.com/github/dellacmatt/WOW/tree/main/starters/vue">Vue</a></p>
           </div>
         </div>
       </div>

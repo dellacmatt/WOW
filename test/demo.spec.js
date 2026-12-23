@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 const url = new URL('../index.html', import.meta.url).href;
@@ -63,7 +64,41 @@ test('the demo works with reduced motion', async ({ page }) => {
   await page.click('#menu-button');
   await page.locator('#menu').evaluate((menu) => menu.scrollIntoView({ block: 'end' }));
   await expect.poll(() => forgotten(page)).toEqual([]);
+  await expect(page.locator('.less-motion')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('the result stays in sight on a phone while the settings change', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await expect(page.locator('.less-motion')).toBeHidden();
+  await expect(page.locator('#counter')).toBeHidden();
+  for (const control of ['[name=animation]', '[name=distance]', '#controls [type=submit]']) {
+    await page.locator(control).evaluate((element) => element.scrollIntoView({ block: 'end' }));
+    await expect(page.locator(control)).toBeInViewport({ ratio: 0.95 });
+    await expect(page.locator('#stage')).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('the full example works on its own', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } });
+  });
+  await open(page, '?animation=tada&duration=2');
+  await page.click('[data-copy=example]');
+  await expect(page.locator('[data-copy=example]')).toHaveText('Copied');
+  const html = await page.evaluate(() => window.copied);
+  expect(html).toContain('<div class="wow tada" data-wow-duration="2s">Hello</div>');
+
+  const example = await page.context().newPage();
+  await example.route('https://cdn.jsdelivr.net/npm/wowjs@2/**', (route) => (
+    route.fulfill({ path: fileURLToPath(new URL(`../dist/${route.request().url().split('/').pop()}`, import.meta.url)) })
+  ));
+  await example.setContent(html);
+  const box = example.locator('.wow');
+  await expect(box).toHaveAttribute('data-wow-state', 'waiting');
+  await box.scrollIntoViewIfNeeded();
+  await expect(box).toHaveAttribute('data-wow-state', 'shown');
 });
 
 test('the menu reveals its items when it opens, each time', async ({ page }) => {

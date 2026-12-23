@@ -200,12 +200,22 @@ test('the doges fall when you press the button, can be thrown, and leave', async
   const doges = page.locator('.rain img');
   await expect(doges).toHaveCount(6);
   await page.waitForTimeout(2500);
-  const box = await doges.last().boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(400, 200, { steps: 5 });
-  const held = await doges.last().boundingBox();
-  expect(Math.abs(held.x + held.width / 2 - 400)).toBeLessThan(5);
+  // They still roll, so a busy machine may press next to one: then try again.
+  await expect(async () => {
+    await page.mouse.up();
+    const doge = await page.evaluateHandle(() => [...document.querySelectorAll('.rain img')].find((image) => {
+      const { x, y, width, height } = image.getBoundingClientRect();
+      return document.elementFromPoint(x + width / 2, y + height / 2) === image; // nothing covers it
+    }));
+    const box = await doge.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(400, 200, { steps: 5 });
+    await page.waitForTimeout(100); // it moves with the next frame
+    const held = await doge.boundingBox();
+    expect(Math.abs(held.x + held.width / 2 - 400)).toBeLessThan(5);
+    expect(Math.abs(held.y + held.height / 2 - 200)).toBeLessThan(5);
+  }).toPass({ timeout: 6000 });
   await page.mouse.up();
   await expect(doges).toHaveCount(0, { timeout: 25000 });
   await expect(page.locator('.rain > *')).toHaveCount(0);

@@ -190,6 +190,34 @@ function shareLink() {
   return url.href;
 }
 
+/* A whole page with the same element, to save and open */
+function fullExample() {
+  const code = byId('snippet').textContent.replaceAll('></div>', '>Hello</div>').replaceAll('\n', '\n  ');
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WOW.js example</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/wowjs@2/dist/wow.min.css">
+  <style>
+    body { margin: 0; padding-bottom: 60vh; font: 24px/1.5 sans-serif; text-align: center; overflow-x: clip; }
+    p { height: 120vh; margin: 0; padding-top: 40vh; box-sizing: border-box; }
+    .wow { width: 200px; margin: 0 auto 24px; padding: 80px 0; background: #ffe11a; }
+  </style>
+</head>
+<body>
+  <p>Scroll down</p>
+  ${code}
+  <script src="https://cdn.jsdelivr.net/npm/wowjs@2/dist/wow.min.js"></script>
+  <script>
+    new WOW().init();
+  </script>
+</body>
+</html>
+`;
+}
+
 const shared = new URLSearchParams(location.search);
 if ([...animation.options].some((option) => option.value === shared.get('animation'))) {
   for (const [name, field] of Object.entries(SHARED)) {
@@ -236,11 +264,13 @@ byId('panic').addEventListener('click', () => {
 
 wow.init();
 
-/* Copy buttons */
+/* Copy buttons: the text of an element, or something made on the spot */
+const MADE = { link: shareLink, example: fullExample };
 all('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
   const label = button.dataset.label ??= button.textContent;
   try {
-    await navigator.clipboard.writeText(button.dataset.copy === 'link' ? shareLink() : byId(button.dataset.copy).textContent);
+    const { copy } = button.dataset;
+    await navigator.clipboard.writeText(MADE[copy] ? MADE[copy]() : byId(copy).textContent);
     button.textContent = 'Copied';
   } catch {
     button.textContent = 'Not available';

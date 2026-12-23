@@ -4,17 +4,15 @@ const random = (list) => list[Math.floor(Math.random() * list.length)];
 
 /* The colors, doges and words of the very first demo, from 2014. */
 const COLORS = ['var(--green)', 'var(--yellow)', 'var(--blue)', 'var(--pink)', 'var(--purple)'];
+const picture = (file) => `assets/doge/${file}`;
 const DOGES = ['sushi.gif', 'lion.jpg', 'rainbow.gif', 'flowers.jpg', 'many.gif', 'astronaut.gif', 'sleepy.gif',
-  'masked.gif', 'deal.gif', 'shades.gif', 'bread.jpg', 'puppy.gif', 'grumpy.gif'].map((file) => `assets/doge/${file}`);
+  'masked.gif', 'deal.gif', 'shades.gif', 'bread.jpg', 'puppy.gif', 'grumpy.gif'].map(picture);
 const WORDS = ['such easy', 'very JS', 'WOW', 'no jquery', 'many anims', 'aint joke', 'how small', '3 kB only', 'such scroll',
   'reveal now', 'so impress', 'much CSS', 'very smooth'];
 const ENTRANCES = ['zoomIn', 'flipInY', 'rotateIn', 'bounceIn', 'flipInX', 'rollIn'];
 const ATTENTION = ['bounce', 'rubberBand', 'shake', 'swing', 'tada', 'wobble', 'jello', 'heartBeat'];
 
-/* The callback runs each time something is revealed. */
-let revealed = 0;
-const count = () => { byId('counter').querySelector('b').textContent = ++revealed; };
-const wow = new WOW({ callback: count });
+const wow = new WOW();
 
 /** Play an attention animation on an element that is already there. */
 function poke(element, name = random(ATTENTION)) {
@@ -260,7 +258,7 @@ for (let i = 0; i < 14; i++) {
   row.textContent = `${i + 1} ${['wow', 'such wow', 'very wow', 'many wow', 'so wow'][i % 5]}`;
   feed.append(row);
 }
-new WOW({ boxClass: 'feed-wow', scrollContainer: feed, offset: 30, callback: count }).init();
+new WOW({ boxClass: 'feed-wow', scrollContainer: feed, offset: 30 }).init();
 
 /* Borks, once you ask for them */
 let audio;
@@ -300,7 +298,7 @@ document.body.append(sky);
 let doges = [];
 let last = 0;
 
-function rain(total) {
+function rain(total, start = () => ({})) {
   if (calm.matches) return;
   if (!doges.length) {
     last = performance.now();
@@ -315,7 +313,7 @@ function rain(total) {
     element.draggable = false;
     const doge = {
       element, r: size / 2, x: Math.random() * innerWidth, y: -size - Math.random() * innerHeight,
-      vx: (Math.random() - 0.5) * 500, vy: 0, turn: 0, life: 9 + Math.random() * 5, held: false,
+      vx: (Math.random() - 0.5) * 500, vy: 0, turn: 0, life: 9 + Math.random() * 5, held: false, ...start(size),
     };
     element.addEventListener('pointerdown', (event) => {
       element.setPointerCapture(event.pointerId);
@@ -415,11 +413,11 @@ addEventListener('click', ({ clientX, clientY, detail, target }) => {
   });
 });
 
-function intensify() {
+function intensify(text = '[wow intensifies]') {
   const shake = Array.from({ length: 24 }, (_, i) => (
     { transform: `translate(${(i % 2 ? 1 : -1) * i / 2}px, ${(i % 3 - 1) * i / 3}px) scale(${1 + i / 60})` }
   ));
-  think('[wow intensifies]', shake, 1800, (thought) => { thought.className = 'intense'; });
+  think(text, shake, 1800, (thought) => { thought.className = 'intense'; });
 }
 
 /** Turn the whole page around, as seen from the middle of the window. */

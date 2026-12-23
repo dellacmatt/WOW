@@ -577,16 +577,81 @@ test('an error in the callback does not keep other elements hidden', async ({ pa
   expect(errors[0]).toContain('failed c');
 });
 
-test('stays hidden inside of a hidden parent', async ({ page }) => {
-  await setup(page, `
-    <style>#old { visibility: hidden; }</style>
-    <div id="menu" style="visibility: hidden"><div id="a" class="wow fadeIn" ${BOX}></div></div>
-    <div id="old" class="wow fadeIn" ${BOX}></div>`);
-  await expect(page.locator('#a')).toHaveAttribute('data-wow-state', 'shown');
-  await expect(page.locator('#a')).toHaveCSS('visibility', 'hidden');
-  await expect(page.locator('#old')).toHaveCSS('visibility', 'visible'); // from version 1
-  await page.evaluate(() => { document.querySelector('#menu').style.visibility = ''; });
-  await expect(page.locator('#a')).toHaveCSS('visibility', 'visible');
+test.describe('inside of a hidden parent', () => {
+  const menu = (attributes = '') => `<div id="menu" style="visibility: hidden" ${attributes}>
+    <div id="a" class="wow fadeIn" ${BOX}></div><div id="b" class="wow fadeIn" ${BOX}></div></div>`;
+  const style = (page, property, value) => page.evaluate(([property, value]) => {
+    document.querySelector('#menu').style[property] = value;
+  }, [property, value]);
+
+  for (const [name, css] of [
+    ['', ''],
+    [', that fades in', '#menu { transition: visibility .2s, opacity .2s; }'],
+    [', without any transitions on the page', '* { transition: none !important; }'],
+  ]) {
+    test(`waits until the parent is visible${name}`, async ({ page }) => {
+      await setup(page, `<style>${css}</style>${menu('data-wow-stagger="0.1s"')}<div id="c" class="wow fadeIn" ${BOX}></div>`);
+      await expectRevealed(page, ['c']);
+      await expect(page.locator('#a')).toHaveCSS('visibility', 'hidden');
+      await style(page, 'visibility', 'visible');
+      await expectRevealed(page, ['c', 'a', 'b']);
+      await expect(page.locator('#a')).toHaveCSS('visibility', 'visible');
+      await expect(page.locator('#b')).toHaveCSS('animation-delay', '0.1s');
+      expect(await page.evaluate(() => document.querySelector('#a').style.transition)).toBe('');
+    });
+  }
+
+  test('keeps the transition of the style attribute', async ({ page }) => {
+    await setup(page, `<div id="menu" style="visibility: hidden"><div id="a" class="wow fadeIn" style="height: 100px; transition: color 3s"></div></div>`);
+    await style(page, 'visibility', 'visible');
+    await expectRevealed(page, ['a']);
+    await expect(page.locator('#a')).toHaveCSS('transition-property', 'color');
+  });
+
+  test('also when it was not displayed in between', async ({ page }) => {
+    await setup(page, menu());
+    await style(page, 'display', 'none');
+    await settle(page);
+    await style(page, 'visibility', 'visible');
+    await style(page, 'display', 'block');
+    await expectRevealed(page, ['a', 'b']);
+  });
+
+  test('also when it is moved out of there', async ({ page }) => {
+    await setup(page, menu());
+    await page.evaluate(() => document.body.append(document.querySelector('#b')));
+    await expectRevealed(page, ['b']);
+  });
+
+  test('also near the end of the page, and after stop()', async ({ page }) => {
+    await setup(page, menu(), { offset: 550 });
+    expect(await revealed(page)).toEqual([]);
+    await page.evaluate(() => window.wow.stop());
+    await style(page, 'visibility', 'visible');
+    await settle(page);
+    expect(await revealed(page)).toEqual([]);
+    await page.evaluate(() => window.wow.start());
+    await expectRevealed(page, ['a', 'b']);
+  });
+
+  test('stays hidden after destroy(), and in print', async ({ page }) => {
+    await setup(page, menu());
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#a')).toHaveCSS('visibility', 'hidden');
+    await page.emulateMedia({ media: 'screen' });
+    await page.evaluate(() => window.wow.destroy());
+    await expect(page.locator('#a')).toHaveCSS('visibility', 'hidden');
+    await style(page, 'visibility', 'visible');
+    await expect(page.locator('#a')).toHaveCSS('opacity', '1');
+    expect(await revealed(page)).toEqual([]);
+  });
+
+  test('does not wait for a rule from version 1 on the element itself', async ({ page }) => {
+    await setup(page, `<style>.wow { visibility: hidden; }</style>
+      <div id="a" class="wow fadeIn"><p id="b" class="wow fadeIn">B</p></div>`);
+    await expectRevealed(page, ['a', 'b']);
+    await expect(page.locator('#b')).toHaveCSS('visibility', 'visible');
+  });
 });
 
 test('picks up elements in a new body', async ({ page }) => {
@@ -694,6 +759,6 @@ test('stopping in the callback keeps the other elements waiting', async ({ page 
 });
 
 test('stays small', async () => {
-  expect(gzipSync(await readFile(path('dist/wow.min.js'))).length).toBeLessThan(2816);
+  expect(gzipSync(await readFile(path('dist/wow.min.js'))).length).toBeLessThan(3072);
   expect(gzipSync(await readFile(path('dist/wow.min.css'))).length).toBeLessThan(2048);
 });

@@ -21,7 +21,11 @@ async function open(page, query = '', start = '.letter') {
 async function scrollThrough(page) {
   const { height, step } = await page.evaluate(() => ({ height: document.body.scrollHeight, step: innerHeight / 2 }));
   for (let y = 0; y <= height + step; y += step) {
-    await page.evaluate((y) => scrollTo(0, y), y);
+    // Wait until it is drawn: a busy machine could skip a part of the page.
+    await page.evaluate((y) => new Promise((resolve) => {
+      scrollTo(0, y);
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    }), y);
     await page.waitForTimeout(150);
   }
 }
@@ -31,6 +35,9 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
     await page.setViewportSize(viewport);
     const errors = await open(page);
     await scrollThrough(page);
+    expect(errors).toEqual([]);
+    await page.click('#menu-button');
+    await page.locator('#menu').evaluate((menu) => menu.scrollIntoView({ block: 'end' }));
     await expect.poll(() => forgotten(page)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await page.click('#panic');
@@ -53,7 +60,29 @@ test('the demo works with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = await open(page);
   await scrollThrough(page);
+  await page.click('#menu-button');
+  await page.locator('#menu').evaluate((menu) => menu.scrollIntoView({ block: 'end' }));
   await expect.poll(() => forgotten(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the menu reveals its items when it opens, each time', async ({ page }) => {
+  const errors = await open(page);
+  const items = page.locator('#menu li');
+  const button = page.locator('#menu-button');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.locator('#menu').evaluate((menu) => menu.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
+  await expect(items.first()).toHaveAttribute('data-wow-state', 'waiting');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(items.last()).toHaveAttribute('data-wow-state', 'shown');
+  await expect(items.last()).toHaveCSS('animation-delay', '0.32s');
+  await expect(items.last()).not.toHaveClass(/animated/); // the end of the animation
+  await button.click();
+  await expect(items.last()).toBeHidden();
+  await button.click();
+  await expect(items.last()).toHaveClass(/animated/);
   expect(errors).toEqual([]);
 });
 

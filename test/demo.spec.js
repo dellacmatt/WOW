@@ -307,7 +307,7 @@ test('the name of the author stays in the corner', async ({ page }) => {
   const by = page.getByRole('link', { name: 'such work by Matt Dellac' });
   await expect(by).toHaveAttribute('href', 'https://dellac.io');
   await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
-  await expect(by).toBeInViewport({ ratio: 1 });
+  await expect(by).toBeInViewport({ ratio: 0.99 }); // not 1, because the browser rounds the tilted box
   await page.waitForTimeout(500);
   const [pet, name] = [await page.locator('.pet').boundingBox(), await by.boundingBox()];
   expect(pet.x + pet.width).toBeLessThan(name.x + 8); // the doge stops before it

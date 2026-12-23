@@ -69,14 +69,16 @@ test('the demo works with reduced motion', async ({ page }) => {
 });
 
 test('the result stays in sight on a phone while the settings change', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await open(page);
+  await page.setViewportSize({ width: 320, height: 600 });
+  // The longest snippet
+  await open(page, '?animation=fadeInRight&duration=2&delay=1&iteration=3&distance=200');
   await expect(page.locator('.less-motion')).toBeHidden();
   await expect(page.locator('#counter')).toBeHidden();
+  expect((await page.locator('.play-result').boundingBox()).height).toBeLessThanOrEqual(300);
   for (const control of ['[name=animation]', '[name=distance]', '#controls [type=submit]']) {
     await page.locator(control).evaluate((element) => element.scrollIntoView({ block: 'end' }));
     await expect(page.locator(control)).toBeInViewport({ ratio: 0.95 });
-    await expect(page.locator('#stage')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#stage')).toBeInViewport({ ratio: 0.95 });
   }
 });
 

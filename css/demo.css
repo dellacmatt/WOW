@@ -376,7 +376,7 @@ h2 .word { display: inline-block; }
 .snippet { display: flex; background: var(--ink); }
 .snippet pre { flex: 1; min-width: 0; }
 
-.less-motion { display: none; max-width: none; margin: 0; padding: 12px 20px; color: var(--ink); background: var(--yellow); }
+.less-motion { display: none; width: fit-content; max-width: none; margin: 0; padding: 12px 20px; color: var(--ink); background: var(--yellow); }
 @media (prefers-reduced-motion: reduce) { .less-motion { display: block; } }
 
 .play-more { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; align-self: start; }
@@ -463,5 +463,6 @@ h2 .word { display: inline-block; }
 @media (max-width: 760px) and (min-height: 600px) {
   .stage { height: 220px; }
   .play-result { position: sticky; top: 0; z-index: 1; align-self: start; }
-  .controls * { scroll-margin-top: 340px; }
+  .snippet pre { white-space: pre; } /* one line, however long it is */
+  .controls * { scroll-margin-top: 300px; }
 }

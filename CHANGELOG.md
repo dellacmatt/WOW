@@ -2,6 +2,10 @@
 
 ## 2.2.0 (2026-12-23)
 
+### Added
+
+- `data-wow-stagger` on a parent shows the elements inside of it one by one.
+
 ### Fixed
 
 - Elements near the end of the page are revealed when it can not be scrolled past their

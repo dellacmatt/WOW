@@ -279,14 +279,9 @@ var WOW = class {
     let observer = this.#boxObservers.get(key);
     if (!observer) {
       observer = new IntersectionObserver((entries) => {
-        for (const { target, isIntersecting } of entries) {
-          if (isIntersecting) {
-            observer.unobserve(target);
-            if (this.#isWaiting(target)) {
-              this.show(target);
-            }
-          }
-        }
+        const boxes = entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target);
+        boxes.forEach((box2) => observer.unobserve(box2));
+        this.#reveal(boxes);
         this.#revealAtEnd();
       }, {
         root,
@@ -296,6 +291,25 @@ var WOW = class {
     }
     observer.observe(box);
   }
+  /** Show the boxes that came into view together, one after the other if a parent asks for it. */
+  #reveal(boxes) {
+    const counts = /* @__PURE__ */ new Map();
+    for (const box of boxes) {
+      if (!this.#isWaiting(box)) {
+        continue;
+      }
+      const parent = box.parentElement?.closest("[data-wow-stagger]");
+      if (parent) {
+        const index = counts.get(parent) ?? 0;
+        counts.set(parent, index + 1);
+        if (index) {
+          const delay = box.getAttribute("data-wow-delay") || "0s";
+          box.style.animationDelay = `calc(${delay} + min(${index} * ${parent.getAttribute("data-wow-stagger")}, var(--wow-stagger-max, 0.5s)))`;
+        }
+      }
+      this.show(box);
+    }
+  }
   /** Reveal what is on screen, but can not be scrolled past its offset. */
   #revealAtEnd() {
     if (!this.#running) {
@@ -303,12 +317,9 @@ var WOW = class {
     }
     this.#endObserver ??= new IntersectionObserver((entries) => {
       const container = this.#container();
-      for (const { target, isIntersecting } of entries) {
-        this.#endObserver?.unobserve(target);
-        if (isIntersecting && this.#isWaiting(target) && isAtEnd(target, container)) {
-          this.show(target);
-        }
-      }
+      const boxes = entries.map((entry) => entry.target);
+      boxes.forEach((box) => this.#endObserver?.unobserve(box));
+      this.#reveal(boxes.filter((box, i) => entries[i].isIntersecting && isAtEnd(box, container)));
     });
     for (const box of this.#find(document)) {
       if (this.#isWaiting(box)) {

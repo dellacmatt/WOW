@@ -628,7 +628,72 @@ test('lets go of endless animations that are removed', async ({ page, browserNam
   }).toBe(0);
 });
 
+test.describe('data-wow-stagger', () => {
+  const item = (id, attributes = '') => `<div id="${id}" class="wow fadeIn" ${BOX} ${attributes}></div>`;
+  const delays = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.wow')].map((box) => (
+    [box.id, Number(parseFloat(getComputedStyle(box).animationDelay).toFixed(3))]
+  ))));
+
+  test('shows what comes into view together one by one, and starts again for the rest', async ({ page }) => {
+    await setup(page, `
+      <div data-wow-stagger="100ms">${item('a')}${item('b')}${item('c', 'data-wow-delay="1s"')}${GAP}${item('d')}${item('e')}</div>`);
+    await expectRevealed(page, ['a', 'b', 'c']);
+    expect(await delays(page)).toMatchObject({ a: 0, b: 0.1, c: 1.2 });
+    await scrollTo(page, '#e');
+    await expectRevealed(page, ['a', 'b', 'c', 'd', 'e']);
+    expect(await delays(page)).toMatchObject({ d: 0, e: 0.1 });
+  });
+
+  test('counts each parent on its own, and leaves other elements alone', async ({ page }) => {
+    await setup(page, `
+      <div data-wow-stagger="0.1s">${item('a')}${item('b')}</div>
+      <div data-wow-stagger="0.2s">${item('c')}${item('d')}</div>${item('e')}`);
+    await expectRevealed(page, ['a', 'b', 'c', 'd', 'e']);
+    expect(await delays(page)).toEqual({ a: 0, b: 0.1, c: 0, d: 0.2, e: 0 });
+  });
+
+  test('limits the wait, and ignores a value that is not a time', async ({ page }) => {
+    await setup(page, `
+      <div data-wow-stagger="0.4s">${item('a')}${item('b')}${item('c')}</div>
+      <div data-wow-stagger="0.4s" style="--wow-stagger-max: 2s">${item('d')}${item('e')}${item('f')}</div>
+      <div data-wow-stagger="100">${item('g')}${item('h')}</div>`.replaceAll('height: 100px', 'height: 20px'));
+    await expect.poll(() => delays(page)).toEqual({ a: 0, b: 0.4, c: 0.5, d: 0, e: 0.4, f: 0.8, g: 0, h: 0 });
+  });
+
+  test('works for elements added later, and near the end of the page', async ({ page }) => {
+    await setup(page, `<div id="list" data-wow-stagger="0.1s" style="padding-top: 400px"></div>`, { offset: 9999 });
+    await page.evaluate((html) => { document.querySelector('#list').innerHTML = html; }, `${item('a')}${item('b')}`);
+    await expectRevealed(page, ['a', 'b']);
+    expect(await delays(page)).toEqual({ a: 0, b: 0.1 });
+  });
+
+  test('does not wait with reduced motion, or for the keyboard', async ({ page }) => {
+    await setup(page, `${GAP}<div data-wow-stagger="0.1s">${item('a')}${item('b', 'tabindex="0"')}</div>${GAP}`, { offset: 9999 });
+    await page.locator('#b').focus();
+    await expectRevealed(page, ['b']);
+    expect(await delays(page)).toMatchObject({ b: 0 });
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await setup(page, `<div data-wow-stagger="0.1s">${item('a')}${item('b')}</div>`);
+    await expectRevealed(page, ['a', 'b']);
+    expect(await delays(page)).toEqual({ a: 0, b: 0 });
+  });
+});
+
+test('stopping in the callback keeps the other elements waiting', async ({ page }) => {
+  await setup(page, '');
+  await page.evaluate(() => {
+    window.wow.destroy();
+    const wow = new WOW({ callback: (box) => { window.revealed.push(box.id); wow.destroy(); } });
+    document.body.innerHTML = '<p id="a" class="wow fadeIn">A</p><p id="b" class="wow fadeIn">B</p>';
+    wow.init();
+  });
+  await settle(page);
+  expect(await revealed(page)).toEqual(['a']);
+  await expect(page.locator('#b')).toHaveAttribute('data-wow-state', 'shown'); // without an animation
+});
+
 test('stays small', async () => {
-  expect(gzipSync(await readFile(path('dist/wow.min.js'))).length).toBeLessThan(2560);
+  expect(gzipSync(await readFile(path('dist/wow.min.js'))).length).toBeLessThan(2816);
   expect(gzipSync(await readFile(path('dist/wow.min.css'))).length).toBeLessThan(2048);
 });

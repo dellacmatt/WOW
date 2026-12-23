@@ -38,7 +38,7 @@ Before you open a pull request:
 
 - Add a test that fails without your change.
 - Add a line to the [changelog](CHANGELOG.md) when people will notice it.
-- Keep it small. The tests fail when the script is larger than 2.5 KB compressed, or
+- Keep it small. The tests fail when the script is larger than 2.75 KB compressed, or
   the stylesheet larger than 2 KB.
 
 Contributions are accepted under the [MIT license](LICENSE) of the project.

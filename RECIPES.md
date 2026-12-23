@@ -5,39 +5,36 @@ as described in the [README](README.md#install).
 
 ## A grid of cards, one by one
 
-Repeat the delays for each row. Here, that is every three cards.
+Cards that come into view together appear one by one, however many fit in a row.
 
 ```html
 <style>
   .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
 </style>
-<div class="cards">
+<div class="cards" data-wow-stagger="0.1s">
   <article class="wow fadeInUp">One</article>
-  <article class="wow fadeInUp" data-wow-delay="0.1s">Two</article>
-  <article class="wow fadeInUp" data-wow-delay="0.2s">Three</article>
+  <article class="wow fadeInUp">Two</article>
+  <article class="wow fadeInUp">Three</article>
   <article class="wow fadeInUp">Four</article>
-  <article class="wow fadeInUp" data-wow-delay="0.1s">Five</article>
-  <article class="wow fadeInUp" data-wow-delay="0.2s">Six</article>
+  <article class="wow fadeInUp">Five</article>
+  <article class="wow fadeInUp">Six</article>
 </div>
 ```
 
 In React:
 
 ```jsx
-{cards.map((card, index) => (
-  <article key={card.id} className="wow fadeInUp" data-wow-delay={`${(index % 3) * 0.1}s`}>
-    {card.title}
-  </article>
-))}
+<div className="cards" data-wow-stagger="0.1s">
+  {cards.map((card) => <article key={card.id} className="wow fadeInUp">{card.title}</article>)}
+</div>
 ```
 
 In Vue:
 
 ```html
-<article v-for="(card, index) in cards" :key="card.id"
-  v-wow="{ animation: 'fadeInUp', delay: `${(index % 3) * 0.1}s` }">
-  {{ card.title }}
-</article>
+<div class="cards" data-wow-stagger="0.1s">
+  <article v-for="card in cards" :key="card.id" v-wow="'fadeInUp'">{{ card.title }}</article>
+</div>
 ```
 
 ## Text and image from both sides

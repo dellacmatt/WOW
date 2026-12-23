@@ -1,4 +1,4 @@
-/*! WOW.js 2.2.0 | MIT | https://github.com/dellacmatt/WOW */
+/*! WOW.js 2.3.0 | MIT | https://github.com/dellacmatt/WOW */
 (() => {
   // src/wow.js
   var DEFAULTS = {
@@ -17,6 +17,7 @@
   };
   var STATE = "data-wow-state";
   var originalStyles = /* @__PURE__ */ new WeakMap();
+  var originalTransitions = /* @__PURE__ */ new WeakMap();
   function holdAnimation(box) {
     const { animationName, opacity } = box.style;
     if (!originalStyles.has(box) || animationName !== "none") {
@@ -32,6 +33,11 @@
   function unhide(box) {
     Object.assign(box.style, originalStyles.get(box), { visibility: "inherit" });
     originalStyles.delete(box);
+    if (originalTransitions.has(box)) {
+      box.style.transition = "";
+      originalTransitions.get(box).forEach((declaration) => box.style.setProperty(...declaration));
+      originalTransitions.delete(box);
+    }
     box.setAttribute(STATE, "shown");
   }
   function isParentHidden(box) {
@@ -334,7 +340,10 @@
     /** The box inherits its visibility. With a transition on that, there is an event when it changes. */
     #waitForParent(box) {
       this.#inHidden.add(box);
-      originalStyles.get(box).transition ??= box.style.transition;
+      if (!originalTransitions.has(box)) {
+        const { style } = box;
+        originalTransitions.set(box, ["transition", ...style].filter((name) => name.startsWith("transition") && style.getPropertyValue(name)).map((name) => [name, style.getPropertyValue(name), style.getPropertyPriority(name)]));
+      }
       box.style.visibility = "inherit";
       box.style.setProperty("transition", "visibility 1ms", "important");
     }

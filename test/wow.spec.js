@@ -601,27 +601,68 @@ test.describe('inside of a hidden parent', () => {
     });
   }
 
-  for (const transition of [
-    'transition: color 3s',
-    'transition-duration: 2s',
-    'transition: color 3s !important',
-    'transition-delay: 1s !important; transition-duration: 2s',
-    '--t: color 3s; transition: var(--t)',
+  test('leaves the transition of the element alone', async ({ page }) => {
+    await setup(page, `<div id="menu" style="visibility: hidden">
+      <div id="a" class="wow fadeIn" style="height: 100px; transition: color 3s"></div></div>`);
+    await expect(page.locator('#a')).toHaveCSS('transition', 'color 3s');
+    await style(page, 'visibility', 'visible');
+    await expectRevealed(page, ['a']);
+    await expect(page.locator('#a')).toHaveCSS('transition', 'color 3s');
+  });
+
+  for (const [name, open] of [
+    ['with a transition', { transition: 'opacity .3s', opacity: 1 }],
+    ['at once', { opacity: 1 }],
   ]) {
-    test(`keeps "${transition}" of the style attribute`, async ({ page }) => {
-      await setup(page, `<p id="same" style="${transition}"></p>
-        <div id="menu" style="visibility: hidden"><div id="a" class="wow fadeIn" style="height: 100px; ${transition}"></div></div>`);
-      await expect(page.locator('#a')).toHaveCSS('transition-property', 'visibility');
-      await style(page, 'visibility', 'visible');
-      await expectRevealed(page, ['a']);
-      const read = (id) => page.evaluate((id) => {
-        const { style } = document.getElementById(id);
-        return ['transition', 'transition-property', 'transition-duration', 'transition-delay']
-          .map((name) => [name, style.getPropertyValue(name), style.getPropertyPriority(name)]);
-      }, id);
-      expect(await read('a')).toEqual(await read('same'));
+    test(`waits for a transparent parent further up, that opens ${name}`, async ({ page }) => {
+      await setup(page, `<div id="menu" style="opacity: 0" data-wow-stagger="0.1s"><section>
+        <div id="a" class="wow fadeIn" ${BOX}></div><div id="b" class="wow fadeIn" ${BOX}></div></section></div>
+        <div id="c" class="wow fadeIn" ${BOX}></div>`);
+      await page.waitForTimeout(300);
+      expect(await revealed(page)).toEqual(['c']);
+      await page.evaluate((open) => Object.assign(document.querySelector('#menu').style, open), open);
+      await expectRevealed(page, ['c', 'a', 'b']);
+      await expect(page.locator('#b')).toHaveCSS('animation-delay', '0.1s');
     });
   }
+
+  test('opens while the page keeps scrolling', async ({ page }) => {
+    await setup(page, `${menu()}<div style="height: 450px"></div>`);
+    await page.evaluate(() => {
+      window.scrolling = setInterval(() => window.scrollTo(0, scrollY ? 0 : 50), 20);
+      document.querySelector('#menu').style.visibility = 'visible';
+    });
+    await expectRevealed(page, ['a', 'b']);
+  });
+
+  test('does not wait for other elements that are not revealed yet', async ({ page }) => {
+    await setup(page, `<div id="a" class="wow fadeIn" data-wow-delay="5s"><p id="b" class="wow fadeIn">B</p></div>
+      <div style="height: 450px"></div>
+      <div id="c" class="wow fadeIn" data-wow-offset="5000"><p id="d" class="wow fadeIn">D</p></div>${GAP}`);
+    await expectRevealed(page, ['a', 'b', 'd']);
+  });
+
+  test('stops looking when nothing waits any more', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.timers = new Set();
+      const { setInterval: start, clearInterval: stop } = window;
+      window.setInterval = (...args) => { const id = start(...args); window.timers.add(id); return id; };
+      window.clearInterval = (id) => { window.timers.delete(id); stop(id); };
+    });
+    await page.goto('about:blank');
+    const timers = () => page.evaluate(() => window.timers.size);
+    await setup(page, menu());
+    expect(await timers()).toBe(1);
+    await page.evaluate(() => document.querySelector('#a').remove());
+    await style(page, 'visibility', 'visible');
+    await expectRevealed(page, ['b']);
+    await expect.poll(timers).toBe(0);
+
+    await page.evaluate((html) => { document.body.innerHTML = html; }, menu());
+    await expect.poll(timers).toBe(1);
+    await page.evaluate(() => window.wow.destroy());
+    await expect.poll(timers).toBe(0);
+  });
 
   test('works with several instances, when one of them is destroyed', async ({ page }) => {
     const errors = await setup(page, '');

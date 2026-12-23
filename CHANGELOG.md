@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `useWow()` for Svelte, in `wowjs/svelte`.
+- Editors suggest the names of the animations for `v-wow`. The type is `WowAnimation`.
+
+### Changed
+
+- Elements also wait for a parent with `opacity: 0`, such as a closed menu or the next slide.
+- The script is smaller, and no longer sets a `transition` on elements that wait for a menu.
+
 ## 2.3.0 (2026-12-23)
 
 ### Changed

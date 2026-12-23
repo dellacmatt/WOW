@@ -17,7 +17,6 @@ var TIMING_ATTRIBUTES = {
 };
 var STATE = "data-wow-state";
 var originalStyles = /* @__PURE__ */ new WeakMap();
-var originalTransitions = /* @__PURE__ */ new WeakMap();
 function holdAnimation(box) {
   const { animationName, opacity } = box.style;
   if (!originalStyles.has(box) || animationName !== "none") {
@@ -33,15 +32,15 @@ function hide(box) {
 function unhide(box) {
   Object.assign(box.style, originalStyles.get(box), { visibility: "inherit" });
   originalStyles.delete(box);
-  if (originalTransitions.has(box)) {
-    box.style.transition = "";
-    originalTransitions.get(box).forEach((declaration) => box.style.setProperty(...declaration));
-    originalTransitions.delete(box);
-  }
   box.setAttribute(STATE, "shown");
 }
 function isParentHidden(box) {
-  return box.parentElement && getComputedStyle(box.parentElement).visibility !== "visible";
+  let parent = box.parentElement;
+  let hidden = parent && getComputedStyle(parent).visibility !== "visible";
+  for (; parent && !hidden; parent = parent.parentElement) {
+    hidden = !parent.hasAttribute(STATE) && getComputedStyle(parent).opacity === "0";
+  }
+  return hidden;
 }
 function isTooLate(box) {
   return box.getAnimations().some(({ animationName, playState }) => animationName === "wow-failsafe" && playState === "finished");
@@ -82,19 +81,15 @@ var WOW = class {
   #onScreen = /* @__PURE__ */ new WeakSet();
   #tracked = /* @__PURE__ */ new WeakSet();
   #shown = /* @__PURE__ */ new WeakSet();
-  #inHidden = /* @__PURE__ */ new WeakSet();
+  #inHidden = /* @__PURE__ */ new Set();
   // on screen, but inside of a hidden parent
+  #timer = 0;
   #running = false;
   #containerSeen = false;
   #onReady = () => this.start();
   #onScroll = ({ type, target }) => {
     if (type === "resize" || !hasMore(target === document ? pageScroller() : target)) {
       this.#revealAtEnd();
-    }
-  };
-  #onVisible = ({ target }) => {
-    if (this.#inHidden.has(target)) {
-      this.#watch(target);
     }
   };
   #onFocus = ({ target }) => {
@@ -129,7 +124,6 @@ var WOW = class {
     this.#running = true;
     document.addEventListener("focusin", this.#onFocus);
     addEventListener("scroll", this.#onScroll, true);
-    addEventListener("transitionrun", this.#onVisible);
     addEventListener("resize", this.#onScroll);
     if (this.config.live && !this.#mutationObserver) {
       this.#mutationObserver = new MutationObserver((records) => this.#onMutation(records));
@@ -150,8 +144,8 @@ var WOW = class {
   stop() {
     document.removeEventListener("DOMContentLoaded", this.#onReady);
     removeEventListener("scroll", this.#onScroll, true);
-    removeEventListener("transitionrun", this.#onVisible);
     removeEventListener("resize", this.#onScroll);
+    this.#inHidden.clear();
     this.#running = false;
     this.#endObserver?.disconnect();
     this.#endObserver = null;
@@ -299,7 +293,7 @@ var WOW = class {
       observer = new IntersectionObserver((entries) => {
         const boxes = entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target);
         this.#reveal(boxes);
-        boxes.forEach((box2) => this.#inHidden.has(box2) || observer.unobserve(box2));
+        boxes.forEach((box2) => observer.unobserve(box2));
         this.#revealAtEnd();
       }, {
         root,
@@ -307,7 +301,7 @@ var WOW = class {
       });
       this.#boxObservers.set(key, observer);
     }
-    if (this.#inHidden.has(box)) {
+    if (this.#inHidden.delete(box)) {
       observer.unobserve(box);
     }
     observer.observe(box);
@@ -324,7 +318,6 @@ var WOW = class {
         this.#waitForParent(box);
         continue;
       }
-      this.#inHidden.delete(box);
       const parent = box.parentElement?.closest("[data-wow-stagger]");
       if (parent) {
         const index = counts.get(parent) ?? 0;
@@ -337,15 +330,22 @@ var WOW = class {
       this.show(box);
     }
   }
-  /** The box inherits its visibility. With a transition on that, there is an event when it changes. */
+  /** There is no event for this, so look every now and then, only for as long as a box waits. */
   #waitForParent(box) {
     this.#inHidden.add(box);
-    if (!originalTransitions.has(box)) {
-      const { style } = box;
-      originalTransitions.set(box, ["transition", ...style].filter((name) => name.startsWith("transition") && style.getPropertyValue(name)).map((name) => [name, style.getPropertyValue(name), style.getPropertyPriority(name)]));
-    }
-    box.style.visibility = "inherit";
-    box.style.setProperty("transition", "visibility 1ms", "important");
+    this.#timer ||= setInterval(() => {
+      for (const box2 of this.#inHidden) {
+        if (!box2.isConnected || !this.#isWaiting(box2)) {
+          this.#inHidden.delete(box2);
+        } else if (!isParentHidden(box2)) {
+          this.#watch(box2);
+        }
+      }
+      if (!this.#inHidden.size) {
+        clearInterval(this.#timer);
+        this.#timer = 0;
+      }
+    }, 100);
   }
   /** Reveal what is on screen, but can not be scrolled past its offset. */
   #revealAtEnd() {

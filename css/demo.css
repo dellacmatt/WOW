@@ -758,10 +758,30 @@ body, .hero, .card, .footer { transition: background-color .5s; }
 .panic, .panic:hover { position: relative; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; background: linear-gradient(var(--pink), var(--pink)) 0 0 / calc(var(--charge, 0) * 100%) 100% no-repeat var(--green); }
 .panic-hint { margin: 28px 0 0; }
 
+/* Who made it, always in the corner */
+.by {
+  position: fixed;
+  z-index: 2;
+  right: 20px;
+  bottom: 20px;
+  padding: 8px 20px;
+  color: var(--white);
+  background: var(--pink);
+  border: 4px solid var(--white);
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px rgb(35 31 32 / .16), var(--shadow);
+  font: 700 18px/1.3 var(--comic);
+  text-decoration: none;
+  rotate: -3deg;
+  transition: rotate .15s, scale .15s, background .15s, color .15s;
+}
+.by b { font-size: 24px; }
+.by:hover { color: var(--ink); background: var(--green); rotate: 2deg; scale: 1.06; }
+
 .counter {
   position: fixed;
   right: 20px;
-  bottom: 20px;
+  bottom: 88px;
   margin: 0;
   padding: 6px 16px;
   color: var(--white);
@@ -773,11 +793,24 @@ body, .hero, .card, .footer { transition: background-color .5s; }
   pointer-events: none;
 }
 
+@media (max-width: 1240px) {
+  .by { right: 10px; bottom: 12px; padding: 6px 14px; border-width: 3px; font-size: 15px; }
+  .by b { font-size: 18px; }
+  .counter { right: 10px; bottom: 68px; }
+  /* Keep the buttons of the hero above the name. */
+  .hero { padding-bottom: 88px; }
+  .letters svg { max-height: min(56vh, 100svh - 450px); }
+}
+
+/* Less room: the counter only shows when you find a doge. */
+@media (max-width: 1000px) {
+  .counter { display: none; }
+  .counter--show { display: block; }
+}
+
 @media (max-width: 760px) {
   .hero-track { padding-top: 0; }
   .hero { border-radius: 0; }
-  .counter { display: none; bottom: 72px; }
-  .counter--show { display: block; }
   /* The letters are small here, so the stickers are larger. There is room for four of them. */
   .letters { padding: 40px 0 24px; }
   .thought { font-size: 76px; stroke-width: 24px; }

@@ -34,6 +34,9 @@ function unhide(box) {
   originalStyles.delete(box);
   box.setAttribute(STATE, "shown");
 }
+function isParentHidden(box) {
+  return box.parentElement && getComputedStyle(box.parentElement).visibility !== "visible";
+}
 function isTooLate(box) {
   return box.getAnimations().some(({ animationName, playState }) => animationName === "wow-failsafe" && playState === "finished");
 }
@@ -73,12 +76,19 @@ var WOW = class {
   #onScreen = /* @__PURE__ */ new WeakSet();
   #tracked = /* @__PURE__ */ new WeakSet();
   #shown = /* @__PURE__ */ new WeakSet();
+  #inHidden = /* @__PURE__ */ new WeakSet();
+  // on screen, but inside of a hidden parent
   #running = false;
   #containerSeen = false;
   #onReady = () => this.start();
   #onScroll = ({ type, target }) => {
     if (type === "resize" || !hasMore(target === document ? pageScroller() : target)) {
       this.#revealAtEnd();
+    }
+  };
+  #onVisible = ({ target }) => {
+    if (this.#inHidden.has(target)) {
+      this.#watch(target);
     }
   };
   #onFocus = ({ target }) => {
@@ -113,6 +123,7 @@ var WOW = class {
     this.#running = true;
     document.addEventListener("focusin", this.#onFocus);
     addEventListener("scroll", this.#onScroll, true);
+    addEventListener("transitionrun", this.#onVisible);
     addEventListener("resize", this.#onScroll);
     if (this.config.live && !this.#mutationObserver) {
       this.#mutationObserver = new MutationObserver((records) => this.#onMutation(records));
@@ -133,6 +144,7 @@ var WOW = class {
   stop() {
     document.removeEventListener("DOMContentLoaded", this.#onReady);
     removeEventListener("scroll", this.#onScroll, true);
+    removeEventListener("transitionrun", this.#onVisible);
     removeEventListener("resize", this.#onScroll);
     this.#running = false;
     this.#endObserver?.disconnect();
@@ -280,8 +292,8 @@ var WOW = class {
     if (!observer) {
       observer = new IntersectionObserver((entries) => {
         const boxes = entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target);
-        boxes.forEach((box2) => observer.unobserve(box2));
         this.#reveal(boxes);
+        boxes.forEach((box2) => this.#inHidden.has(box2) || observer.unobserve(box2));
         this.#revealAtEnd();
       }, {
         root,
@@ -289,15 +301,24 @@ var WOW = class {
       });
       this.#boxObservers.set(key, observer);
     }
+    if (this.#inHidden.has(box)) {
+      observer.unobserve(box);
+    }
     observer.observe(box);
   }
   /** Show the boxes that came into view together, one after the other if a parent asks for it. */
   #reveal(boxes) {
     const counts = /* @__PURE__ */ new Map();
+    boxes.sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1);
     for (const box of boxes) {
       if (!this.#isWaiting(box)) {
         continue;
       }
+      if (isParentHidden(box)) {
+        this.#waitForParent(box);
+        continue;
+      }
+      this.#inHidden.delete(box);
       const parent = box.parentElement?.closest("[data-wow-stagger]");
       if (parent) {
         const index = counts.get(parent) ?? 0;
@@ -309,6 +330,13 @@ var WOW = class {
       }
       this.show(box);
     }
+  }
+  /** The box inherits its visibility. With a transition on that, there is an event when it changes. */
+  #waitForParent(box) {
+    this.#inHidden.add(box);
+    originalStyles.get(box).transition ??= box.style.transition;
+    box.style.visibility = "inherit";
+    box.style.setProperty("transition", "visibility 1ms", "important");
   }
   /** Reveal what is on screen, but can not be scrolled past its offset. */
   #revealAtEnd() {

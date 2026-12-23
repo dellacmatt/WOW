@@ -1,4 +1,4 @@
-/*! WOW.js 2.5.0 | MIT | https://github.com/dellacmatt/WOW */
+/*! WOW.js 2.5.1 | MIT | https://github.com/dellacmatt/WOW */
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -41,6 +41,7 @@ var TIMING_ATTRIBUTES = {
   "data-wow-iteration": "animationIterationCount"
 };
 var STATE = "data-wow-state";
+var STEP = /([\d.]+m?s\s+)?(\S+)(?:\s+(\d+|infinite)(?!\S))?/g;
 var originalStyles = /* @__PURE__ */ new WeakMap();
 function holdAnimation(box) {
   const { animationName, opacity } = box.style;
@@ -72,6 +73,15 @@ function isTooLate(box) {
 }
 function isPlaying(box) {
   return box.getAnimations().some(({ animationName, playState }) => animationName && playState === "running");
+}
+function styleOf(classes) {
+  const probe = document.createElement("i");
+  probe.className = classes;
+  document.documentElement.append(probe);
+  const { animationName, animationTimingFunction } = getComputedStyle(probe);
+  const style = { animationName, animationTimingFunction };
+  probe.remove();
+  return style;
 }
 var wantsLessMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function isMobile() {
@@ -110,12 +120,15 @@ var WOW = class {
   #onScreen = /* @__PURE__ */ new WeakSet();
   #tracked = /* @__PURE__ */ new WeakSet();
   #shown = /* @__PURE__ */ new WeakSet();
-  #plain = /* @__PURE__ */ new WeakSet();
-  // without an animation of their own: they get the one of the options
+  #added = /* @__PURE__ */ new WeakMap();
+  // the class of an animation that is not one of the box itself
+  #chains = /* @__PURE__ */ new WeakMap();
+  // the steps of data-wow-then that follow, and the styles from before
   #inHidden = /* @__PURE__ */ new Set();
   // on screen, but inside of a hidden parent
   #timer = 0;
   #running = false;
+  #destroyed = false;
   #containerSeen = false;
   #onReady = () => this.start();
   #onScroll = ({ type, target }) => {
@@ -131,7 +144,8 @@ var WOW = class {
     }
   };
   #onEnd = ({ type, target, currentTarget: box, pseudoElement }) => {
-    if (type === "animationend" && target === box && !pseudoElement) {
+    if (type === "animationend" && target === box && !pseudoElement && !this.#playNext(box)) {
+      this.#endChain(box);
       box.classList.remove(...this.#classes(box));
       box.removeEventListener("animationend", this.#onEnd);
     }
@@ -160,6 +174,7 @@ var WOW = class {
       return;
     }
     this.#running = true;
+    this.#destroyed = false;
     document.addEventListener("focusin", this.#onFocus);
     addEventListener("scroll", this.#onScroll, true);
     addEventListener("resize", this.#onScroll);
@@ -199,6 +214,7 @@ var WOW = class {
    */
   destroy() {
     this.stop();
+    this.#destroyed = true;
     document.removeEventListener("focusin", this.#onFocus);
     this.#mutationObserver?.disconnect();
     this.#mutationObserver = null;
@@ -273,8 +289,7 @@ var WOW = class {
   }
   /** The classes that WOW.js adds to a box while its animation plays. */
   #classes(box) {
-    const { animateClass, animation } = this.config;
-    return `${animateClass} ${this.#plain.has(box) ? animation : ""}`.match(/\S+/g) ?? [];
+    return `${this.config.animateClass} ${this.#added.get(box) ?? ""}`.match(/\S+/g) ?? [];
   }
   /** React and Vue replace all classes when one of them changes: put ours back. */
   #keepPlaying(box, oldValue) {
@@ -358,6 +373,7 @@ var WOW = class {
         if (!isIntersecting && !isPlaying(target) && !target.contains(document.activeElement)) {
           observer.unobserve(target);
           this.#shown.delete(target);
+          this.#endChain(target);
           target.classList.remove(...this.#classes(target));
           hide(target);
           this.#watch(target);
@@ -423,6 +439,55 @@ var WOW = class {
       }
     }
   }
+  /** Play the next animation of `data-wow-then`. Returns false when there is none. */
+  #playNext(box) {
+    if (this.#destroyed || wantsLessMotion()) {
+      return false;
+    }
+    const { style } = box;
+    if (!this.#chains.has(box)) {
+      const { animationDelay, animationFillMode, animationIterationCount, animationTimingFunction } = style;
+      this.#chains.set(box, {
+        steps: [...(box.getAttribute("data-wow-then") ?? "").matchAll(STEP)],
+        before: { animationDelay, animationFillMode, animationIterationCount, animationTimingFunction }
+      });
+    }
+    const { steps } = this.#chains.get(box);
+    while (steps.length) {
+      const [, wait, name, times] = steps.shift();
+      const next = styleOf(`${this.config.animateClass} ${name}`);
+      if (next.animationName === "none") {
+        continue;
+      }
+      if (!originalStyles.has(box)) {
+        holdAnimation(box);
+      }
+      style.animationName = "none";
+      box.classList.remove(...this.#classes(box));
+      this.#added.set(box, box.classList.contains(name) ? "" : name);
+      box.classList.add(...this.#classes(box));
+      box.getBoundingClientRect();
+      Object.assign(style, next, {
+        animationDelay: wait ?? "0s",
+        animationFillMode: "forwards",
+        // stay visible during the wait
+        animationIterationCount: times ?? 1
+      });
+      if (times === "infinite") {
+        this.#pauseOffScreen(box);
+      }
+      return true;
+    }
+    return false;
+  }
+  /** Put the styles back as they were before the steps of `data-wow-then`. */
+  #endChain(box) {
+    const chain = this.#chains.get(box);
+    this.#chains.delete(box);
+    if (chain && originalStyles.has(box)) {
+      Object.assign(box.style, chain.before, { animationName: "none" });
+    }
+  }
   /** Pause an endless animation while it is off screen. */
   #pauseOffScreen(box) {
     let parent = box.parentElement;
@@ -453,6 +518,7 @@ var WOW = class {
   }
   /** Show an element and play its animation, again if it was shown before. */
   show(box) {
+    this.#endChain(box);
     if (this.#shown.has(box)) {
       holdAnimation(box);
       box.getBoundingClientRect();
@@ -463,10 +529,10 @@ var WOW = class {
       box.style.cssText += ";animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important";
     }
     box.classList.remove(...this.#classes(box));
-    this.#plain.delete(box);
+    this.#added.delete(box);
     box.classList.add(...this.#classes(box));
     if (getComputedStyle(box).animationName === "none") {
-      this.#plain.add(box);
+      this.#added.set(box, this.config.animation);
       box.classList.add(...this.#classes(box));
     }
     box.addEventListener("animationend", this.#onEnd);

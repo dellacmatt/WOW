@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Elements near the end of the page are revealed when it can not be scrolled past their
+  offset. They stayed hidden before.
+- An error in the `callback` no longer keeps other elements hidden. It is still reported.
+- Revealed elements stay hidden inside of a parent with `visibility: hidden`.
+- Elements are picked up after the `<body>` is replaced, such as by Turbo, and when they
+  get the `wow` class later.
+- Endless animations that are removed from the page no longer stay in memory.
+
 ## 2.1.0 (2026-12-16)
 
 - The npm package includes a guide for AI assistants (`llms.txt`) and the recipes.

@@ -42,7 +42,8 @@ function hide(box) {
 }
 
 function unhide(box) {
-  Object.assign(box.style, originalStyles.get(box), { visibility: 'visible' });
+  // Undoes a `visibility: hidden` for version 1, but stays hidden inside of a hidden parent.
+  Object.assign(box.style, originalStyles.get(box), { visibility: 'inherit' });
   originalStyles.delete(box);
   box.setAttribute(STATE, 'shown');
 }
@@ -65,19 +66,50 @@ function isScrubbed(box) {
   return box.hasAttribute('data-wow-scrub') && CSS.supports('animation-timeline: view()');
 }
 
+const pageScroller = () => document.scrollingElement ?? document.documentElement;
+
+/** Whether there is more to see further down in a scrolling element. */
+function hasMore(element) {
+  // Mobile browsers make the window higher, but not the page, when they hide their toolbar.
+  const height = Math.max(element.clientHeight, element === pageScroller() ? innerHeight : 0);
+  return element.scrollHeight - element.scrollTop - height > 2; // positions may be fractions
+}
+
+/** Whether scrolling, up to and including `root`, can not move this box further up. */
+function isAtEnd(box, root) {
+  for (let parent = box.parentElement; parent; parent = parent === root ? null : parent.parentElement) {
+    const scrolls = parent === pageScroller() || (
+      /auto|scroll/.test(getComputedStyle(parent).overflowY) &&
+      // The window takes over the overflow of the body, unless the root element has its own.
+      (parent !== document.body || getComputedStyle(document.documentElement).overflowY !== 'visible')
+    );
+    if (scrolls && hasMore(parent)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export class WOW {
   #boxObservers = new Map(); // one IntersectionObserver per offset and root
   #watchedContainer = null;
   #containerObserver = null;
   #mutationObserver = null;
   #pauseObserver = null;
-  #endless = new WeakMap(); // the endless boxes to update for each watched element
+  #endObserver = null;
+  #endless = new Set(); // weak references to the endless boxes, so that removed ones are freed
+  #watched = new WeakMap(); // the elements that keep each endless box going
   #onScreen = new WeakSet();
   #tracked = new WeakSet();
   #shown = new WeakSet();
   #running = false;
   #containerSeen = false;
   #onReady = () => this.start();
+  #onScroll = ({ type, target }) => {
+    if (type === 'resize' || !hasMore(target === document ? pageScroller() : target)) {
+      this.#revealAtEnd();
+    }
+  };
   #onFocus = ({ target }) => {
     for (let box = target; box; box = box.parentElement) {
       if (this.#tracked.has(box) && !this.#shown.has(box)) {
@@ -112,10 +144,16 @@ export class WOW {
     }
     this.#running = true;
     document.addEventListener('focusin', this.#onFocus);
+    window.addEventListener('scroll', this.#onScroll, { capture: true, passive: true });
+    window.addEventListener('resize', this.#onScroll);
 
     if (this.config.live && !this.#mutationObserver) {
       this.#mutationObserver = new MutationObserver((records) => this.#onMutation(records));
-      this.#mutationObserver.observe(document.body, { childList: true, subtree: true });
+      this.#mutationObserver.observe(document.documentElement, { // the body may be replaced
+        childList: true,
+        subtree: true,
+        attributeFilter: ['class'],
+      });
     }
 
     this.sync();
@@ -127,7 +165,11 @@ export class WOW {
    */
   stop() {
     document.removeEventListener('DOMContentLoaded', this.#onReady);
+    window.removeEventListener('scroll', this.#onScroll, { capture: true });
+    window.removeEventListener('resize', this.#onScroll);
     this.#running = false;
+    this.#endObserver?.disconnect();
+    this.#endObserver = null;
     this.#containerObserver?.disconnect();
     this.#watchedContainer = null;
     this.#boxObservers.forEach((observer) => observer.disconnect());
@@ -202,12 +244,20 @@ export class WOW {
 
   #onMutation(records) {
     const parents = new Set();
-    for (const { target, addedNodes } of records) {
-      if ([...addedNodes].some((node) => node.nodeType === Node.ELEMENT_NODE)) {
+    for (const { type, target, addedNodes } of records) {
+      if (type === 'attributes') {
+        if (target.parentNode && this.#isNew(target)) {
+          parents.add(target.parentNode);
+        }
+      } else if ([...addedNodes].some((node) => node.nodeType === Node.ELEMENT_NODE)) {
         parents.add(target);
       }
     }
     parents.forEach((parent) => this.#track(parent));
+  }
+
+  #isNew(element) {
+    return element.matches(`.${this.config.boxClass}`) && !this.#tracked.has(element) && !this.#shown.has(element);
   }
 
   /** Hide the new boxes inside of `parent`, and wait for them to be on screen. */
@@ -263,6 +313,9 @@ export class WOW {
             }
           }
         }
+        if (entries.some((entry) => !entry.isIntersecting)) {
+          this.#revealAtEnd();
+        }
       }, {
         root,
         rootMargin: `0px 0px ${margin} 0px`,
@@ -270,6 +323,27 @@ export class WOW {
       this.#boxObservers.set(key, observer);
     }
     observer.observe(box);
+  }
+
+  /** Reveal what is on screen, but can not be scrolled past its offset. */
+  #revealAtEnd() {
+    if (!this.#running) {
+      return;
+    }
+    this.#endObserver ??= new IntersectionObserver((entries) => {
+      const container = this.#container();
+      for (const { target, isIntersecting } of entries) {
+        this.#endObserver?.unobserve(target); // only look once, until the next call
+        if (isIntersecting && !this.#shown.has(target) && isAtEnd(target, container)) {
+          this.show(target);
+        }
+      }
+    });
+    for (const box of this.#find(document)) {
+      if (this.#tracked.has(box) && !this.#shown.has(box)) {
+        this.#endObserver.observe(box);
+      }
+    }
   }
 
   /** Pause an endless animation while it is off screen. */
@@ -283,21 +357,22 @@ export class WOW {
       for (const { target, isIntersecting } of entries) {
         this.#onScreen[isIntersecting ? 'add' : 'delete'](target);
       }
-      for (const { target } of entries) {
-        this.#endless.get(target).forEach((update) => update());
+      for (const reference of this.#endless) {
+        const endless = reference.deref();
+        if (endless) {
+          const isOnScreen = this.#watched.get(endless).some((element) => this.#onScreen.has(element));
+          endless.style.animationPlayState = isOnScreen ? '' : 'paused';
+        } else {
+          this.#endless.delete(reference);
+        }
       }
     });
-    const watched = parent ? [box, parent] : [box];
-    const update = () => {
-      box.style.animationPlayState = watched.some((element) => this.#onScreen.has(element)) ? '' : 'paused';
-    };
-    for (const element of watched) {
-      if (!this.#endless.has(element)) {
-        this.#endless.set(element, new Map());
-      }
-      this.#endless.get(element).set(box, update);
-      this.#pauseObserver.observe(element);
+    if (!this.#watched.has(box)) {
+      this.#endless.add(new WeakRef(box));
     }
+    const watched = parent ? [box, parent] : [box];
+    this.#watched.set(box, watched);
+    watched.forEach((element) => this.#pauseObserver.observe(element));
   }
 
   /** Show an element and play its animation, again if it was shown before. */
@@ -324,7 +399,11 @@ export class WOW {
       this.#pauseOffScreen(box);
     }
 
-    this.config.callback?.(box);
+    try {
+      this.config.callback?.(box);
+    } catch (error) {
+      reportError(error); // and go on with the other boxes
+    }
     box.dispatchEvent(new CustomEvent(this.config.boxClass));
     return box;
   }

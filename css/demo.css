@@ -466,6 +466,6 @@ h2 .word { display: inline-block; }
 @media (max-width: 760px) and (min-height: 600px) {
   .stage { height: 220px; }
   .play-result { position: sticky; top: 0; z-index: 1; align-self: start; }
-  .snippet pre { white-space: pre; } /* one line, however long it is */
+  .snippet pre { max-height: 80px; white-space: pre; }
   .controls * { scroll-margin-top: 300px; }
 }

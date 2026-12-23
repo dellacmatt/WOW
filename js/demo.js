@@ -192,7 +192,7 @@ function shareLink() {
 
 /* A whole page with the same element, to save and open */
 function fullExample() {
-  const element = byId('snippet').textContent.replace('></div>', '>Hello</div>');
+  const code = byId('snippet').textContent.replaceAll('></div>', '>Hello</div>').replaceAll('\n', '\n  ');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -201,14 +201,14 @@ function fullExample() {
   <title>WOW.js example</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/wowjs@2/dist/wow.min.css">
   <style>
-    body { margin: 0; font: 24px/1.5 sans-serif; text-align: center; overflow-x: clip; }
+    body { margin: 0; padding-bottom: 60vh; font: 24px/1.5 sans-serif; text-align: center; overflow-x: clip; }
     p { height: 120vh; margin: 0; padding-top: 40vh; box-sizing: border-box; }
-    .wow { width: 200px; margin: 0 auto 100vh; padding: 80px 0; background: #ffe11a; }
+    .wow { width: 200px; margin: 0 auto 24px; padding: 80px 0; background: #ffe11a; }
   </style>
 </head>
 <body>
   <p>Scroll down</p>
-  ${element}
+  ${code}
   <script src="https://cdn.jsdelivr.net/npm/wowjs@2/dist/wow.min.js"></script>
   <script>
     new WOW().init();

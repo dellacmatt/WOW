@@ -71,7 +71,7 @@ test('the demo works with reduced motion', async ({ page }) => {
 test('the result stays in sight on a phone while the settings change', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 600 });
   // The longest snippet
-  await open(page, '?animation=fadeInRight&duration=2&delay=1&iteration=3&distance=200');
+  await open(page, '?animation=fadeInRight&duration=2&delay=1&iteration=3&stagger=0.2&distance=200');
   await expect(page.locator('.less-motion')).toBeHidden();
   await expect(page.locator('#counter')).toBeHidden();
   expect((await page.locator('.play-result').boundingBox()).height).toBeLessThanOrEqual(300);
@@ -86,18 +86,18 @@ test('the full example works on its own', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } });
   });
-  await open(page, '?animation=tada&duration=2');
+  await open(page, '?animation=tada&duration=2&stagger=0.2');
   await page.click('[data-copy=example]');
   await expect(page.locator('[data-copy=example]')).toHaveText('Copied');
   const html = await page.evaluate(() => window.copied);
-  expect(html).toContain('<div class="wow tada" data-wow-duration="2s">Hello</div>');
+  expect(html.split('<div class="wow tada" data-wow-duration="2s">Hello</div>')).toHaveLength(4);
 
   const example = await page.context().newPage();
   await example.route('https://cdn.jsdelivr.net/npm/wowjs@2/**', (route) => (
     route.fulfill({ path: fileURLToPath(new URL(`../dist/${route.request().url().split('/').pop()}`, import.meta.url)) })
   ));
   await example.setContent(html);
-  const box = example.locator('.wow');
+  const box = example.locator('.wow').last();
   await expect(box).toHaveAttribute('data-wow-state', 'waiting');
   await box.scrollIntoViewIfNeeded();
   await expect(box).toHaveAttribute('data-wow-state', 'shown');

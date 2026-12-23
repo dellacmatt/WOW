@@ -6,7 +6,10 @@ const isNight = () => night.getAttribute('aria-pressed') === 'true';
 night.addEventListener('click', () => {
   night.setAttribute('aria-pressed', !isNight());
   document.documentElement.dataset.theme = isNight() ? 'night' : 'day';
-  document.querySelector('meta[name=theme-color]').content = isNight() ? '#15122e' : '#fff3cf';
+  // On a phone the hero touches the top of the window, so the bar of the browser gets its color.
+  const [phone, desktop] = document.querySelectorAll('meta[name=theme-color]');
+  phone.content = isNight() ? '#2c2566' : '#ffcc35';
+  desktop.content = isNight() ? '#15122e' : '#fff3cf';
   const doge = picture(isNight() ? 'sleepy.gif' : 'doge.jpg');
   document.querySelector('.portal image').setAttribute('href', doge);
   document.querySelector('.hypno img').src = doge;
@@ -15,7 +18,7 @@ night.addEventListener('click', () => {
 
 /* The hunt: where each doge hides, and how much of it you see */
 const HIDDEN = [
-  ['.hero', 'left: 7%; bottom: -26px', 'puppy.gif', 12],
+  ['.hero', 'left: 24%; bottom: -26px', 'puppy.gif', 12],
   ['main > .act:first-child', 'left: -30px; top: 62%', 'deal.gif', 80],
   ['.act--white', 'right: -28px; top: 42%', 'lion.jpg', -70],
   ['.act--green', 'left: 62%; bottom: -30px', 'flowers.jpg', -10],

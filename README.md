@@ -14,7 +14,7 @@ Reveal CSS animations as you scroll down a page.
 - No dependencies. The animations are included.
 - Picks up elements added to the page later.
 - Works with keyboards and screen readers, and respects reduced motion.
-- About 3 KB of JavaScript, compressed. React, Vue and Svelte helpers are included.
+- About 3.4 KB of JavaScript, compressed. React, Vue and Svelte helpers are included.
 
 ## Install
 
@@ -143,6 +143,23 @@ lists and grids too. It adds 0.5 seconds at most. Change that with the
 This also works in a menu or dialog that is closed with `visibility: hidden`,
 `opacity: 0` or `display: none`. The elements wait until it opens.
 
+### One after the other
+
+Play more animations on the same element with `data-wow-then` (version 2.5.1 and later).
+This fades in, does a tada, waits 5 seconds, and then pulses twice:
+
+```html
+<h2 class="wow fadeInUp" data-wow-then="tada 5s pulse 2">Hello</h2>
+```
+
+Write a time before an animation to wait first, and a number after it to play it more
+than once. The last one can be `infinite`. All of them take the `data-wow-duration`. The
+other attributes are for the first animation, and nothing follows when that one is endless.
+
+Your own animations work too, as a class that sets the `animation-name` by itself. People
+who prefer reduced motion do not see the ones that follow. The `callback` and the `wow`
+event run once, at the start.
+
 ### Every time
 
 Elements animate once. Add `data-wow-repeat` to play the animation again each time the
@@ -211,8 +228,8 @@ createApp(App).use(WowPlugin, { offset: 100 }).mount('#app');
 <article v-wow="{ animation: 'zoomIn', delay: '0.5s' }">World</article>
 ```
 
-The object takes `animation`, `duration`, `delay`, `offset`, `iteration`, `repeat`
-and `scrub`.
+The object takes `animation`, `duration`, `delay`, `offset`, `iteration`, `then`,
+`repeat` and `scrub`.
 
 Your editor suggests the names of the animations.
 

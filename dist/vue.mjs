@@ -1,8 +1,8 @@
-/*! WOW.js 2.5.0 | MIT | https://github.com/dellacmatt/WOW */
+/*! WOW.js 2.5.1 | MIT | https://github.com/dellacmatt/WOW */
 
 // src/vue.js
 import { WOW } from "wowjs";
-var SETTINGS = ["duration", "delay", "offset", "iteration", "repeat"];
+var SETTINGS = ["duration", "delay", "offset", "iteration", "then", "repeat"];
 function toProps(value, { boxClass, animation }) {
   const settings = typeof value === "object" ? { ...value } : { animation: value };
   const props = { class: `${boxClass ?? "wow"} ${settings.animation ?? animation ?? "fadeIn"}`.trim() };

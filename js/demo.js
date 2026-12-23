@@ -144,14 +144,14 @@ mosaic.addEventListener('click', ({ target }) => {
 
 /* Playground: replace the element, so that WOW.js sees a new one */
 const form = byId('controls');
-const { animation, duration, delay, iteration, stagger, distance, scrub, repeat } = form.elements;
-const SHARED = { animation, duration, delay, iteration, stagger, distance };
+const { animation, then, duration, delay, iteration, stagger, distance, scrub, repeat } = form.elements;
+const SHARED = { animation, then, duration, delay, iteration, stagger, distance };
 const UNITS = { duration: 's', delay: 's', iteration: '×', stagger: 's', distance: 'px' };
 function play() {
   for (const [name, unit] of Object.entries(UNITS)) {
     form.elements[`${name}Text`].value = form.elements[name].value + unit;
   }
-  duration.disabled = delay.disabled = iteration.disabled = stagger.disabled = repeat.disabled = scrub.checked;
+  then.disabled = duration.disabled = delay.disabled = iteration.disabled = stagger.disabled = repeat.disabled = scrub.checked;
   distance.disabled = !/^fadeIn./.test(animation.value);
 
   const box = document.createElement('div');
@@ -159,6 +159,7 @@ function play() {
   if (!duration.disabled && duration.value !== '1') box.dataset.wowDuration = `${duration.value}s`;
   if (!delay.disabled && delay.value !== '0') box.dataset.wowDelay = `${delay.value}s`;
   if (!iteration.disabled && iteration.value !== '1') box.dataset.wowIteration = iteration.value;
+  if (!then.disabled && then.value) box.dataset.wowThen = then.value;
   if (scrub.checked) box.dataset.wowScrub = '';
   const repeats = repeat.checked && !repeat.disabled;
   if (repeats) box.dataset.wowRepeat = '';
@@ -186,7 +187,7 @@ function shareLink() {
   url.search = '';
   url.hash = 'playground';
   for (const [name, field] of Object.entries(SHARED)) {
-    if (!field.disabled) url.searchParams.set(name, field.value);
+    if (!field.disabled && field.value) url.searchParams.set(name, field.value);
   }
   if (scrub.checked) url.searchParams.set('scrub', '1');
   else if (repeat.checked) url.searchParams.set('repeat', '1');

@@ -935,6 +935,130 @@ test.describe('data-wow-repeat', () => {
   });
 });
 
+test.describe('data-wow-then', () => {
+  const box = (then, attributes = '', classes = 'fadeIn') => (
+    `<div id="a" class="wow ${classes}" ${BOX} data-wow-duration="60ms" data-wow-then="${then}" ${attributes}></div>`
+  );
+  /** Load a page that keeps a list of the animations that start, and how often they play. */
+  async function play(page, html, options) {
+    await page.goto('about:blank');
+    return setup(page, `<script>
+      window.played = [];
+      document.addEventListener('animationstart', ({ target, animationName }) => {
+        if (target.id === 'a' && target.dataset.wowState) { // not before the start
+          window.played.push(animationName.replace('wow-', '') + ' ' + getComputedStyle(target).animationIterationCount);
+        }
+      });
+    </script>${html}`, options);
+  }
+  const played = (page) => page.evaluate(() => window.played);
+  const expectPlayed = (page, list) => expect.poll(() => played(page)).toEqual(list);
+
+  test('plays the animations in order, with their waits and times', async ({ page }) => {
+    const errors = await play(page, box('tada 300ms pulse 2 pulse', 'data-wow-delay="10ms" data-wow-iteration="2"'));
+    await expectPlayed(page, ['fade 2', 'tada 1']);
+    await expect(page.locator('#a')).toHaveCSS('opacity', '1'); // during the wait
+    await expectPlayed(page, ['fade 2', 'tada 1', 'pulse 2', 'pulse 1']);
+
+    // Everything is as it was, and nothing plays again.
+    await expect(page.locator('#a')).toHaveAttribute('class', 'wow fadeIn');
+    await page.waitForTimeout(200);
+    expect(await played(page)).toHaveLength(4);
+    expect(await page.evaluate(() => {
+      const { animationDelay, animationIterationCount, animationFillMode, animationTimingFunction } = document.querySelector('#a').style;
+      return [animationDelay, animationIterationCount, animationFillMode, animationTimingFunction];
+    })).toEqual(['10ms', '2', '', '']);
+    expect(await revealed(page)).toEqual(['a']);
+    expect(errors).toEqual([]);
+  });
+
+  test('repeats the first animation, and keeps its class', async ({ page }) => {
+    await play(page, box('100ms rubberBand', '', 'rubberBand'));
+    await expectPlayed(page, ['rubber-band 1', 'rubber-band 1']);
+    await expect(page.locator('#a')).toHaveAttribute('class', 'wow rubberBand');
+  });
+
+  test('uses the easing and origin of each animation, and skips names that do not exist', async ({ page }) => {
+    await play(page, `<style>#a { transition: opacity 1s; }</style>${box('oops 5s swing', 'data-wow-iteration="1"', 'slideInUp')}`);
+    const a = page.locator('#a');
+    await expect(a).toHaveClass('wow slideInUp animated swing');
+    await expect(a).toHaveCSS('animation-name', 'wow-swing');
+    await expect(a).toHaveCSS('animation-timing-function', 'ease');
+    expect(await a.evaluate((box) => getComputedStyle(box).transformOrigin.split(' ')[1])).toBe('0px');
+  });
+
+  test('starts from the first animation with data-wow-repeat and show()', async ({ page }) => {
+    await play(page, `<div id="top"></div>${box('tada', 'data-wow-repeat')}${GAP}<div id="end"></div>`);
+    await expectPlayed(page, ['fade 1', 'tada 1']);
+    await expect(page.locator('#a')).not.toHaveClass(/animated/);
+    await scrollTo(page, '#end');
+    await expect(page.locator('#a')).toHaveAttribute('data-wow-state', 'waiting');
+    await scrollTo(page, '#top');
+    await expectPlayed(page, ['fade 1', 'tada 1', 'fade 1', 'tada 1']);
+    await expect(page.locator('#a')).not.toHaveClass(/animated/);
+    await page.evaluate(() => { window.wow.show(document.querySelector('#a')); });
+    await expect.poll(async () => (await played(page)).slice(4)).toEqual(['fade 1', 'tada 1']);
+  });
+
+  test('show() starts over in the middle', async ({ page }) => {
+    await play(page, box('5s tada', 'data-wow-delay="20ms"'));
+    const a = page.locator('#a');
+    await expect(a).toHaveClass('wow fadeIn animated tada');
+    await page.evaluate(() => { window.wow.show(document.querySelector('#a')); });
+    await expect(a).toHaveClass('wow fadeIn animated');
+    await expect(a).toHaveCSS('animation-delay', '0.02s');
+    await expectPlayed(page, ['fade 1', 'fade 1']);
+    await expect(a).toHaveClass('wow fadeIn animated tada');
+  });
+
+  test('pauses an endless one off screen, and starts over with data-wow-repeat', async ({ page }) => {
+    await play(page, `<div>${box('pulse infinite')}</div>${GAP}<div id="end"></div>`);
+    const a = page.locator('#a');
+    await expectPlayed(page, ['fade 1', 'pulse infinite']);
+    await scrollTo(page, '#end');
+    await expect(a).toHaveCSS('animation-play-state', 'paused');
+    await scrollTo(page, '#a');
+    await expect(a).toHaveCSS('animation-play-state', 'running');
+
+    await play(page, `<div>${box('pulse infinite', 'data-wow-repeat')}</div>${GAP}<div id="end"></div>`);
+    for (const times of [1, 2, 3]) {
+      await scrollTo(page, '#a');
+      await expectPlayed(page, Array(times).fill(['fade 1', 'pulse infinite']).flat());
+      await scrollTo(page, '#end');
+      await expect(a).toHaveAttribute('data-wow-state', 'waiting');
+    }
+  });
+
+  test('goes on when a class changes, and with an animation from the options', async ({ page }) => {
+    await play(page, box('5s tada', '', ''), { animation: 'zoomIn' });
+    const a = page.locator('#a');
+    await expect(a).toHaveClass('wow animated tada');
+    await a.evaluate((box) => { box.className = 'wow active'; });
+    await expect(a).toHaveClass('wow active animated tada');
+    await expect(a).toHaveCSS('animation-name', 'wow-tada');
+  });
+
+  test('ends with destroy(), and with reduced motion', async ({ page }) => {
+    await play(page, box('tada').replace('60ms', '400ms'));
+    await page.evaluate(() => window.wow.destroy());
+    await expect(page.locator('#a')).not.toHaveClass(/animated/);
+    expect(await played(page)).toEqual(['fade 1']);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await play(page, box('tada pulse infinite'));
+    await expect(page.locator('#a')).not.toHaveClass(/animated/);
+    expect(await played(page)).toEqual(['fade 1']);
+  });
+
+  test('works with inline styles, and with the classes of animate.css', async ({ page }) => {
+    const css = '<style>@keyframes in { from { opacity: 0; } } @keyframes out { to { opacity: .5; } } .x__in { animation-name: in; } .x__out { animation-name: out; } .x__on { animation-duration: 50ms; animation-fill-mode: both; }</style>';
+    await play(page, `${css}<div id="a" class="wow x__in" style="height: 100px; opacity: .9" data-wow-then="x__out"></div>`, { animateClass: 'x__on' });
+    await expectPlayed(page, ['in 1', 'out 1']);
+    await expect(page.locator('#a')).toHaveAttribute('class', 'wow x__in');
+    await expect(page.locator('#a')).toHaveCSS('opacity', '0.9');
+  });
+});
+
 test.describe('elements without an animation', () => {
   const html = `
     <style>@keyframes mine { from { opacity: 0; } } .mine { animation-name: mine; }</style>
@@ -987,6 +1111,6 @@ test('stopping in the callback keeps the other elements waiting', async ({ page 
 });
 
 test('stays small', async () => {
-  expect(gzipSync(await readFile(path('dist/wow.min.js'))).length).toBeLessThan(3072);
+  expect(gzipSync(await readFile(path('dist/wow.min.js'))).length).toBeLessThan(3584);
   expect(gzipSync(await readFile(path('dist/wow.min.css'))).length).toBeLessThan(2048);
 });

@@ -1,6 +1,6 @@
 import { WOW } from 'wowjs';
 
-const SETTINGS = ['duration', 'delay', 'offset', 'iteration', 'repeat'];
+const SETTINGS = ['duration', 'delay', 'offset', 'iteration', 'then', 'repeat'];
 
 /** The class and attributes for a `v-wow` value: the name of an animation, or an object. */
 function toProps(value, { boxClass, animation }) {

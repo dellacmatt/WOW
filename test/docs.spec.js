@@ -36,6 +36,13 @@ test('the guide lists exactly the animations that exist', () => {
   expect(listed).toEqual(existing);
 });
 
+test('the types list the same animations', () => {
+  const [, union] = read('src/wow.d.ts').match(/type WowAnimation =([^;]+);/);
+  const table = guide.slice(guide.indexOf('| Group |'), guide.indexOf('There are no others'));
+  const names = (text, pattern) => [...text.matchAll(pattern)].map((match) => match[1]).sort();
+  expect(names(union, /'(\w+)'/g)).toEqual(names(table, /`(\w+)`/g));
+});
+
 test('the agent skill is up to date with the guide', () => {
   expect(read('skills/wowjs/SKILL.md').endsWith(guide)).toBe(true);
 });

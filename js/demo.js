@@ -144,14 +144,14 @@ mosaic.addEventListener('click', ({ target }) => {
 
 /* Playground: replace the element, so that WOW.js sees a new one */
 const form = byId('controls');
-const { animation, duration, delay, iteration, distance, scrub } = form.elements;
-const SHARED = { animation, duration, delay, iteration, distance };
-const UNITS = { duration: 's', delay: 's', iteration: '×', distance: 'px' };
+const { animation, duration, delay, iteration, stagger, distance, scrub } = form.elements;
+const SHARED = { animation, duration, delay, iteration, stagger, distance };
+const UNITS = { duration: 's', delay: 's', iteration: '×', stagger: 's', distance: 'px' };
 function play() {
   for (const [name, unit] of Object.entries(UNITS)) {
     form.elements[`${name}Text`].value = form.elements[name].value + unit;
   }
-  duration.disabled = delay.disabled = iteration.disabled = scrub.checked;
+  duration.disabled = delay.disabled = iteration.disabled = stagger.disabled = scrub.checked;
   distance.disabled = !/^fadeIn./.test(animation.value);
 
   const box = document.createElement('div');
@@ -161,11 +161,21 @@ function play() {
   if (!iteration.disabled && iteration.value !== '1') box.dataset.wowIteration = iteration.value;
   if (scrub.checked) box.dataset.wowScrub = '';
   if (!distance.disabled && distance.value !== '48') box.style.cssText = `--wow-distance: ${distance.value}px`;
-  byId('snippet').textContent = box.outerHTML.replace('data-wow-scrub=""', 'data-wow-scrub');
-
+  const code = box.outerHTML.replace('data-wow-scrub=""', 'data-wow-scrub');
   box.classList.add('play-box');
   byId('stage').classList.toggle('stage--scrub', scrub.checked);
-  byId('stage').replaceChildren(box);
+
+  if (stagger.disabled || stagger.value === '0') {
+    byId('snippet').textContent = code;
+    byId('stage').replaceChildren(box);
+    return;
+  }
+  const group = document.createElement('div');
+  group.dataset.wowStagger = `${stagger.value}s`;
+  byId('snippet').textContent = group.outerHTML.replace('><', `>\n${`  ${code}\n`.repeat(3)}<`);
+  group.className = 'play-group';
+  group.append(box, box.cloneNode(), box.cloneNode());
+  byId('stage').replaceChildren(group);
 }
 
 /* The settings travel in the address, such as ?animation=tada&duration=2 */

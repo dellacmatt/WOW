@@ -1,5 +1,5 @@
 'use client';
-/*! WOW.js 2.3.0 | MIT | https://github.com/dellacmatt/WOW */
+/*! WOW.js 2.4.0 | MIT | https://github.com/dellacmatt/WOW */
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;

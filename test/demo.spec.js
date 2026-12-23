@@ -132,6 +132,22 @@ test('the playground shows its settings, and reads them from a link', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('the playground staggers three elements', async ({ page }) => {
+  const errors = await open(page, '?animation=zoomIn&stagger=0.2#playground', '.playground .wow');
+  const line = '  <div class="wow zoomIn"></div>\n';
+  expect(await page.locator('#snippet').textContent()).toBe(`<div data-wow-stagger="0.2s">\n${line.repeat(3)}</div>`);
+  const boxes = page.locator('#stage .wow');
+  await expect(boxes).toHaveCount(3);
+  await page.locator('#stage').scrollIntoViewIfNeeded();
+  await expect(boxes.nth(2)).toHaveCSS('animation-delay', '0.4s');
+  const stage = await page.locator('#stage').boundingBox();
+  const last = await boxes.nth(2).evaluate((box) => { box.style.animation = 'none'; return box.getBoundingClientRect().right; });
+  expect(last).toBeLessThanOrEqual(stage.x + stage.width);
+  await page.check('[name=scrub]');
+  await expect(boxes).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
 test('the demo adds tiles, and lists every animation', async ({ page }) => {
   await open(page);
   const tiles = page.locator('#mosaic .tile');

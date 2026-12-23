@@ -2,12 +2,22 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { build } from 'esbuild';
+import { compile } from 'svelte/compiler';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const GAP = 'div', TALL = { style: { height: '3000px' } };
 
+/** Lets esbuild import a component from its source. */
+const svelte = (source, generate = 'client') => ({
+  name: 'svelte',
+  setup({ onResolve, onLoad }) {
+    onResolve({ filter: /^App\.svelte$/ }, ({ path }) => ({ path, namespace: 'svelte' }));
+    onLoad({ filter: /.*/, namespace: 'svelte' }, () => ({ contents: compile(source, { generate }).js.code, resolveDir: root }));
+  },
+});
+
 /** Bundle some code with the published files, and run it in an empty page. */
-async function run(page, contents) {
+async function run(page, contents, plugins = []) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => ['error', 'warning'].includes(message.type()) && errors.push(message.text()));
@@ -16,6 +26,8 @@ async function run(page, contents) {
     bundle: true,
     write: false,
     format: 'iife',
+    plugins,
+    conditions: ['browser'],
     define: {
       'process.env.NODE_ENV': '"development"',
       __VUE_OPTIONS_API__: 'true',
@@ -146,7 +158,55 @@ for (const animateClass of [undefined, 'one two']) {
   });
 }
 
-test('both work on a server', async () => {
+const COMPONENT = `
+  <script>
+    import { useWow } from 'wowjs/svelte';
+    let { options } = $props();
+    let active = $state(false);
+    useWow(options);
+  </script>
+  <button onclick={() => { active = true; }}>Change</button>
+  <p id="a" class={['wow fadeIn', active && 'active']} data-wow-duration="10s">A</p>
+  <div style="height: 3000px"></div>
+  {#if active}<p id="b" class="wow fadeIn">B</p>{/if}`;
+
+test('useWow() works in Svelte', async ({ page }) => {
+  const errors = await run(page, `
+    import { mount, unmount } from 'svelte';
+    import App from 'App.svelte';
+    window.revealed = [];
+    const options = { callback: (box) => window.revealed.push(box.id) };
+    const app = mount(App, { target: document.getElementById('app'), props: { options } });
+    window.leave = () => unmount(app);
+  `, [svelte(COMPONENT)]);
+  const revealed = () => page.evaluate(() => window.revealed);
+  await expect.poll(revealed).toEqual(['a']);
+  await page.click('button');
+  await expect(page.locator('#a')).toHaveClass('wow fadeIn active animated');
+  await expect(page.locator('#b')).toHaveCSS('opacity', '0');
+  await scrollTo(page, '#b');
+  await expect.poll(revealed).toEqual(['a', 'b']);
+
+  await page.evaluate(() => {
+    window.leave();
+    document.body.insertAdjacentHTML('afterbegin', '<p class="wow fadeIn" id="late">Late</p>');
+    scrollTo(0, 0);
+  });
+  await page.waitForTimeout(150);
+  expect(await revealed()).toEqual(['a', 'b']);
+  expect(errors).toEqual([]);
+});
+
+test('useWow() works in Svelte on a server', async () => {
+  const { outputFiles } = await build({
+    stdin: { contents: `import { render } from 'svelte/server'; import App from 'App.svelte'; export const { body } = render(App);`, resolveDir: root },
+    bundle: true, write: false, format: 'esm', platform: 'node', plugins: [svelte(COMPONENT, 'server')],
+  });
+  const { body } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+  expect(body).toContain('<p id="a" class="wow fadeIn"');
+});
+
+test('React and Vue work on a server', async () => {
   const { createElement } = await import('react');
   const { renderToString } = await import('react-dom/server');
   const { useWow } = await import('wowjs/react');

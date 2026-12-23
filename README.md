@@ -14,7 +14,7 @@ Reveal CSS animations as you scroll down a page.
 - No dependencies. The animations are included.
 - Picks up elements added to the page later.
 - Works with keyboards and screen readers, and respects reduced motion.
-- About 2.9 KB of JavaScript, compressed. React and Vue helpers are included.
+- About 2.8 KB of JavaScript, compressed. React, Vue and Svelte helpers are included.
 
 ## Install
 
@@ -131,8 +131,8 @@ Only elements that come into view together wait for each other, so this works fo
 lists and grids too. It adds 0.5 seconds at most. Change that with the
 `--wow-stagger-max` property. A `data-wow-delay` is added to it.
 
-This also works in a menu or dialog that is closed with `visibility: hidden` or
-`display: none`. The elements wait until it opens.
+This also works in a menu or dialog that is closed with `visibility: hidden`,
+`opacity: 0` or `display: none`. The elements wait until it opens.
 
 ### Follow the scroll position
 
@@ -151,7 +151,7 @@ property, an [`animation-range`](https://developer.mozilla.org/docs/Web/CSS/anim
 An `overflow: hidden` parent counts as the scrolling element. Use
 `overflow: clip` there instead.
 
-## React, Vue and others
+## React, Vue, Svelte and others
 
 ### React
 
@@ -188,10 +188,29 @@ createApp(App).use(WowPlugin, { offset: 100 }).mount('#app');
 
 The object takes `animation`, `duration`, `delay`, `offset`, `iteration` and `scrub`.
 
-Both work with server-side rendering. See them live in
+Your editor suggests the names of the animations.
+
+React and Vue also work with server-side rendering. See them live in
 [React](https://dellacmatt.github.io/WOW/examples/react.html) and
 [Vue](https://dellacmatt.github.io/WOW/examples/vue.html), with the source in
 [`examples/`](examples).
+
+### Svelte
+
+Call `useWow()` once, in your root layout or component (version 2.4 and later):
+
+```svelte
+<script>
+  import { useWow } from 'wowjs/svelte';
+  import 'wowjs/wow.css';
+
+  useWow({ offset: 100 }); // the options are optional
+</script>
+
+<article class="wow fadeInUp">Hello</article>
+```
+
+In SvelteKit, that is `src/routes/+layout.svelte`. It works with server-side rendering.
 
 ### Anything else
 

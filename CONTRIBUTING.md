@@ -22,7 +22,7 @@ npm test                 # build, check the types, then test in three browsers
 
 | Folder | What is in it |
 | --- | --- |
-| `src/` | The library, its types, and the React and Vue helpers |
+| `src/` | The library, its types, and the React, Vue and Svelte helpers |
 | `src/css/` | The animations, one file for each group |
 | `dist/` | The built files. Commit them, but do not edit them by hand |
 | `test/` | Tests for the library, the types, the helpers and the demo |

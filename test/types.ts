@@ -15,10 +15,12 @@ document.querySelector('svg')!.addEventListener('wow', (event) => event satisfie
 useWow();
 useWow({ offset: 100 });
 useWowInSvelte({ offset: 100 });
+useWow({ repeat: true, animation: 'zoomIn' });
+useWow({ animation: 'my-own' });
 createApp({}).use(WowPlugin);
 createApp({}).use(WowPlugin, { offset: 100 });
 
-const settings: WowSettings[] = [{ animation: 'fadeInUp' }, { animation: 'my-own' }];
+const settings: WowSettings[] = [{ animation: 'fadeInUp' }, { animation: 'my-own', repeat: true }];
 const animation: WowAnimation = 'heartBeat';
 // @ts-expect-error only the ones of wow.css
 const other: WowAnimation = 'fadeOut';

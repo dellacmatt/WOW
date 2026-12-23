@@ -85,6 +85,35 @@ there is not enough left to scroll.
 Screen readers could read a number halfway. Give it an `aria-label` with the total when
 it matters.
 
+## Run code when an animation ends
+
+The browser has an event for this. Animations inside of the element report theirs too, so
+check where it comes from.
+
+```html
+<section id="offer" class="wow fadeInUp">
+  <h2>Spring sale</h2>
+  <p id="status">Wait for it</p>
+</section>
+<script>
+  const offer = document.querySelector('#offer');
+  offer.addEventListener('animationend', (event) => {
+    if (event.target !== offer || event.pseudoElement) return;
+    document.querySelector('#status').textContent = 'Everything is 20% off';
+  });
+</script>
+```
+
+It also runs with reduced motion, right away. With `data-wow-repeat` it runs every time. It
+never does for an animation that is endless. To run code when the animation starts, listen
+to the `wow` event instead.
+
+## Animate every time
+
+```html
+<section class="wow zoomIn" data-wow-repeat>Scroll away, and come back</section>
+```
+
 ## A button that asks for attention
 
 ```html

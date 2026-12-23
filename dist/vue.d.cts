@@ -5,7 +5,7 @@ import type { WowAnimation, WOWOptions } from 'wowjs';
 type AnimationName = WowAnimation | (string & {}); // still suggests the names
 
 export interface WowSettings {
-  /** Name of the animation. Default: `'fadeIn'` */
+  /** Name of the animation. Default: the `animation` option, which is `'fadeIn'` */
   animation?: AnimationName;
   /** How long it takes, such as `'2s'`. */
   duration?: string;
@@ -15,6 +15,8 @@ export interface WowSettings {
   offset?: number | string;
   /** How often it plays: a number or `'infinite'`. */
   iteration?: number | string;
+  /** Play it every time the element comes into view. Default: the `repeat` option */
+  repeat?: boolean;
   /** Follow the scroll position. */
   scrub?: boolean;
 }

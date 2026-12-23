@@ -349,18 +349,18 @@ h2 .word { display: inline-block; }
   overflow: hidden;
 }
 
-.stage--scrub { display: block; overflow-y: auto; overscroll-behavior: contain; }
-.stage--scrub::before, .stage--scrub::after {
+.stage--scroll { display: block; overflow-y: auto; overscroll-behavior: contain; }
+.stage--scroll::before, .stage--scroll::after {
   content: "Scroll in here ↓";
   display: block;
-  height: 380px;
+  height: 440px; /* more than the stage, so that the element can leave it */
   padding-top: 170px;
   color: var(--ink);
   font-weight: 700;
   text-align: center;
 }
-.stage--scrub::after { content: ""; }
-.stage--scrub .play-box { margin: 0 auto; }
+.stage--scroll::after { content: ""; }
+.stage--scroll > .play-box, .stage--scroll > .play-group { margin: 0 auto; }
 
 .controls .check { display: flex; gap: 12px; align-items: center; min-height: 44px; }
 .controls .check input { width: 24px; height: 24px; margin: 0; }

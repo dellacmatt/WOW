@@ -1,11 +1,11 @@
-/*! WOW.js 2.4.0 | MIT | https://github.com/dellacmatt/WOW */
+/*! WOW.js 2.5.0 | MIT | https://github.com/dellacmatt/WOW */
 
 // src/vue.js
 import { WOW } from "wowjs";
-var SETTINGS = ["duration", "delay", "offset", "iteration"];
-function toProps(value, boxClass = "wow") {
+var SETTINGS = ["duration", "delay", "offset", "iteration", "repeat"];
+function toProps(value, { boxClass, animation }) {
   const settings = typeof value === "object" ? { ...value } : { animation: value };
-  const props = { class: `${boxClass} ${settings.animation ?? "fadeIn"}` };
+  const props = { class: `${boxClass ?? "wow"} ${settings.animation ?? animation ?? "fadeIn"}`.trim() };
   for (const name of SETTINGS) {
     if (settings[name] != null) {
       props[`data-wow-${name}`] = String(settings[name]);
@@ -18,10 +18,9 @@ function toProps(value, boxClass = "wow") {
 }
 var WowPlugin = {
   install(app, options = {}) {
-    const boxClass = options.boxClass ?? void 0;
     const apply = (element, { value, oldValue }) => {
-      const { class: names, ...attributes } = toProps(value, boxClass);
-      const old = toProps(oldValue, boxClass);
+      const { class: names, ...attributes } = toProps(value, options);
+      const old = toProps(oldValue, options);
       element.classList.remove(...old.class.split(" ").filter((name) => !names.split(" ").includes(name)));
       element.classList.add(...names.split(" "));
       for (const name of Object.keys(old)) {
@@ -38,7 +37,7 @@ var WowPlugin = {
       // after Vue has set the classes of the element
       updated: apply,
       // Vue replaces all classes when a bound class changes
-      getSSRProps: ({ value }) => toProps(value, boxClass)
+      getSSRProps: ({ value }) => toProps(value, options)
     });
     if (typeof document !== "undefined") {
       const wow = new WOW(options).init();

@@ -144,14 +144,14 @@ mosaic.addEventListener('click', ({ target }) => {
 
 /* Playground: replace the element, so that WOW.js sees a new one */
 const form = byId('controls');
-const { animation, duration, delay, iteration, stagger, distance, scrub } = form.elements;
+const { animation, duration, delay, iteration, stagger, distance, scrub, repeat } = form.elements;
 const SHARED = { animation, duration, delay, iteration, stagger, distance };
 const UNITS = { duration: 's', delay: 's', iteration: '×', stagger: 's', distance: 'px' };
 function play() {
   for (const [name, unit] of Object.entries(UNITS)) {
     form.elements[`${name}Text`].value = form.elements[name].value + unit;
   }
-  duration.disabled = delay.disabled = iteration.disabled = stagger.disabled = scrub.checked;
+  duration.disabled = delay.disabled = iteration.disabled = stagger.disabled = repeat.disabled = scrub.checked;
   distance.disabled = !/^fadeIn./.test(animation.value);
 
   const box = document.createElement('div');
@@ -160,10 +160,12 @@ function play() {
   if (!delay.disabled && delay.value !== '0') box.dataset.wowDelay = `${delay.value}s`;
   if (!iteration.disabled && iteration.value !== '1') box.dataset.wowIteration = iteration.value;
   if (scrub.checked) box.dataset.wowScrub = '';
+  const repeats = repeat.checked && !repeat.disabled;
+  if (repeats) box.dataset.wowRepeat = '';
   if (!distance.disabled && distance.value !== '48') box.style.cssText = `--wow-distance: ${distance.value}px`;
-  const code = box.outerHTML.replace('data-wow-scrub=""', 'data-wow-scrub');
+  const code = box.outerHTML.replace(/(data-wow-(scrub|repeat))=""/, '$1');
   box.classList.add('play-box');
-  byId('stage').classList.toggle('stage--scrub', scrub.checked);
+  byId('stage').classList.toggle('stage--scroll', scrub.checked || repeats);
 
   if (stagger.disabled || stagger.value === '0') {
     byId('snippet').textContent = code;
@@ -187,6 +189,7 @@ function shareLink() {
     if (!field.disabled) url.searchParams.set(name, field.value);
   }
   if (scrub.checked) url.searchParams.set('scrub', '1');
+  else if (repeat.checked) url.searchParams.set('repeat', '1');
   return url.href;
 }
 
@@ -224,6 +227,7 @@ if ([...animation.options].some((option) => option.value === shared.get('animati
     if (shared.has(name)) field.value = shared.get(name);
   }
   scrub.checked = shared.has('scrub');
+  repeat.checked = shared.has('repeat');
 }
 form.addEventListener('input', play);
 form.addEventListener('submit', (event) => {

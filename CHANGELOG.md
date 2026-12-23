@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.5.0 (2026-12-23)
+
+### Added
+
+- `data-wow-repeat` on an element, or the `repeat` option for the whole page, plays the
+  animation every time the element comes into view, instead of only once. `v-wow` takes
+  `repeat` too.
+- The `animation` option sets the animation of elements that do not name one.
+
+### Changed
+
+- **Elements with only the `wow` class now fade in.** They appeared without an animation
+  before. To keep that, start with `new WOW({ animation: '' })`.
+
 ## 2.4.0 (2026-12-23)
 
 ### Added

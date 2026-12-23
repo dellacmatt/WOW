@@ -7,9 +7,11 @@
 const DEFAULTS = {
   boxClass: 'wow',
   animateClass: 'animated',
+  animation: 'fadeIn',
   offset: 0,
   mobile: true,
   live: true,
+  repeat: false,
   callback: null,
   scrollContainer: null,
 };
@@ -66,6 +68,13 @@ function isTooLate(box) {
   ));
 }
 
+/** Whether an animation of this box still has to finish. Endless ones are paused off screen. */
+function isPlaying(box) {
+  return box.getAnimations().some(({ animationName, playState }) => animationName && playState === 'running');
+}
+
+const wantsLessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function isMobile() {
   // iPads identify as Macs, but no Mac has a touch screen.
   return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
@@ -102,7 +111,7 @@ function isAtEnd(box, root) {
 }
 
 export class WOW {
-  #boxObservers = new Map(); // one IntersectionObserver per offset and root
+  #boxObservers = new Map(); // one IntersectionObserver per purpose, offset and root
   #watchedContainer = null;
   #containerObserver = null;
   #mutationObserver = null;
@@ -113,6 +122,7 @@ export class WOW {
   #onScreen = new WeakSet();
   #tracked = new WeakSet();
   #shown = new WeakSet();
+  #plain = new WeakSet(); // without an animation of their own: they get the one of the options
   #inHidden = new Set(); // on screen, but inside of a hidden parent
   #timer = 0;
   #running = false;
@@ -129,6 +139,15 @@ export class WOW {
         this.show(box);
       }
     }
+  };
+
+  #onEnd = ({ type, target, currentTarget: box, pseudoElement }) => {
+    // Animation events bubble: ignore the ones from inside of the box.
+    if (type === 'animationend' && target === box && !pseudoElement) {
+      box.classList.remove(...this.#classes(box));
+      box.removeEventListener('animationend', this.#onEnd);
+    }
+    this.#repeat(box); // it may have left the screen while it played, or had the focus
   };
 
   constructor(options = {}) {
@@ -171,6 +190,7 @@ export class WOW {
     }
 
     this.sync();
+    this.#find(document).forEach((box) => this.#repeat(box)); // those shown before stop()
   }
 
   /**
@@ -249,10 +269,6 @@ export class WOW {
     this.#containerObserver = observer;
   }
 
-  #disabled() {
-    return !this.config.mobile && isMobile();
-  }
-
   #find(parent) {
     return parent.querySelectorAll(`.${this.config.boxClass}`);
   }
@@ -284,15 +300,17 @@ export class WOW {
     return this.#tracked.has(box) && !this.#shown.has(box);
   }
 
-  #animateClasses() {
-    return this.config.animateClass.split(/\s+/).filter(Boolean);
+  /** The classes that WOW.js adds to a box while its animation plays. */
+  #classes(box) {
+    const { animateClass, animation } = this.config;
+    return `${animateClass} ${this.#plain.has(box) ? animation : ''}`.match(/\S+/g) ?? [];
   }
 
   /** React and Vue replace all classes when one of them changes: put ours back. */
   #keepPlaying(box, oldValue) {
-    const classes = this.#animateClasses();
-    const before = oldValue.split(/\s+/);
-    const others = (names) => names.filter((name) => name && !classes.includes(name)).sort().join();
+    const classes = this.#classes(box);
+    const before = oldValue.match(/\S+/g) ?? [];
+    const others = (names) => names.filter((name) => !classes.includes(name)).sort().join();
     if (
       this.#shown.has(box) && this.#isBox(box) && classes.every((name) => before.includes(name)) &&
       others(before) !== others([...box.classList]) // or somebody only removed ours, to stop it
@@ -303,7 +321,8 @@ export class WOW {
 
   /** Hide the new boxes inside of `parent`, and wait for them to be on screen. */
   #track(parent) {
-    if (this.#running && !this.#disabled()) {
+    const active = this.#running && (this.config.mobile || !isMobile());
+    if (active) {
       this.#watchContainer();
     }
     const boxes = [...this.#find(parent)].filter((box) => !this.#shown.has(box));
@@ -314,7 +333,7 @@ export class WOW {
         unhide(box);
         continue;
       }
-      if (!this.#running || this.#disabled()) {
+      if (!active) {
         if (!this.#tracked.has(box)) {
           this.#shown.add(box);
           unhide(box);
@@ -337,29 +356,57 @@ export class WOW {
     }
   }
 
-  #watch(box) {
+  #margin(box) {
     const offset = box.getAttribute('data-wow-offset') ?? this.config.offset;
-    const margin = -(parseFloat(offset) || 0) + (/%\s*$/.test(offset) ? '%' : 'px');
+    return -(parseFloat(offset) || 0) + (/%\s*$/.test(offset) ? '%' : 'px');
+  }
+
+  #watch(box) {
+    this.#observe(box, 'reveal', this.#margin(box), this.#inHidden.delete(box), (entries, observer) => {
+      const boxes = entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target);
+      boxes.forEach((box) => observer.unobserve(box));
+      this.#reveal(boxes);
+      this.#revealAtEnd();
+    });
+  }
+
+  #observe(box, purpose, margin, again, callback) {
     const container = this.#container();
     const root = container?.contains(box) ? container : null;
-    const key = `${margin} ${root ? 'container' : 'window'}`;
+    const key = `${purpose} ${margin} ${root ? 'container' : 'window'}`;
     let observer = this.#boxObservers.get(key);
     if (!observer) {
-      observer = new IntersectionObserver((entries) => {
-        const boxes = entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target);
-        this.#reveal(boxes);
-        boxes.forEach((box) => observer.unobserve(box));
-        this.#revealAtEnd();
-      }, {
-        root,
-        rootMargin: `0px 0px ${margin} 0px`,
-      });
+      observer = new IntersectionObserver(callback, { root, rootMargin: `0px 0px ${margin} 0px` });
       this.#boxObservers.set(key, observer);
     }
-    if (this.#inHidden.delete(box)) {
+    if (again) {
       observer.unobserve(box); // to look again
     }
     observer.observe(box);
+  }
+
+  /** Hide a box that repeats once it is off screen, to reveal it again the next time. */
+  #repeat(box) {
+    const repeat = `${box.getAttribute('data-wow-repeat') ?? this.config.repeat}`;
+    if (
+      repeat === 'false' || !this.#running || !this.#shown.has(box) || !this.#tracked.has(box) ||
+      wantsLessMotion() // a box that only appears needs no second time
+    ) {
+      return;
+    }
+    // A negative offset reveals before the box is on screen: do not hide it there.
+    this.#observe(box, 'repeat', this.#margin(box).replace(/^-.*/, '0px'), true, (entries, observer) => {
+      for (const { target, isIntersecting } of entries) {
+        // The animation may move the box off screen. #onEnd looks again, also after the focus.
+        if (!isIntersecting && !isPlaying(target) && !target.contains(document.activeElement)) {
+          observer.unobserve(target);
+          this.#shown.delete(target);
+          target.classList.remove(...this.#classes(target));
+          hide(target);
+          this.#watch(target);
+        }
+      }
+    });
   }
 
   /** Show the boxes that came into view together, one after the other if a parent asks for it. */
@@ -379,7 +426,7 @@ export class WOW {
       if (parent) {
         const index = counts.get(parent) ?? 0;
         counts.set(parent, index + 1);
-        if (index) {
+        if (index || box.style.animationDelay.includes('min')) { // from its turn the last time
           const delay = box.getAttribute('data-wow-delay') || '0s';
           box.style.animationDelay = `calc(${delay} + min(${index} * ${parent.getAttribute('data-wow-stagger')}, var(--wow-stagger-max, 0.5s)))`;
         }
@@ -440,6 +487,7 @@ export class WOW {
         if (endless) {
           const isOnScreen = this.#watched.get(endless).some((element) => this.#onScreen.has(element));
           endless.style.animationPlayState = isOnScreen ? '' : 'paused';
+          this.#repeat(endless);
         } else {
           this.#endless.delete(reference);
         }
@@ -455,28 +503,27 @@ export class WOW {
 
   /** Show an element and play its animation, again if it was shown before. */
   show(box) {
-    const classes = this.#animateClasses();
-
     if (this.#shown.has(box)) {
       holdAnimation(box);
       box.getBoundingClientRect(); // makes the browser forget the last animation
     }
     this.#shown.add(box);
     unhide(box);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (wantsLessMotion()) {
       // Skip to the end, also with other stylesheets than ours.
       box.style.cssText += ';animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important';
     }
-    box.classList.add(...classes);
+    box.classList.remove(...this.#classes(box));
+    this.#plain.delete(box); // it may have its own animation by now
+    box.classList.add(...this.#classes(box));
+    if (getComputedStyle(box).animationName === 'none') {
+      this.#plain.add(box);
+      box.classList.add(...this.#classes(box));
+    }
 
-    const onEnd = (event) => {
-      // Animation events bubble: ignore the ones from inside of the box.
-      if (event.target === box && !event.pseudoElement) {
-        box.classList.remove(...classes);
-        box.removeEventListener('animationend', onEnd);
-      }
-    };
-    box.addEventListener('animationend', onEnd);
+    box.addEventListener('animationend', this.#onEnd);
+    box.addEventListener('animationcancel', this.#onEnd);
+    box.addEventListener('focusout', this.#onEnd);
     if (getComputedStyle(box).animationIterationCount.includes('infinite')) {
       this.#pauseOffScreen(box);
     }
@@ -487,6 +534,7 @@ export class WOW {
       reportError(error); // and go on with the other boxes
     }
     box.dispatchEvent(new CustomEvent(this.config.boxClass));
+    this.#repeat(box);
     return box;
   }
 }

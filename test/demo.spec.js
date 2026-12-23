@@ -148,6 +148,22 @@ test('the playground staggers three elements', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the playground repeats when you scroll in it', async ({ page }) => {
+  const errors = await open(page, '?animation=zoomIn&duration=0.2&repeat=1');
+  await expect(page.locator('#snippet')).toHaveText('<div class="wow zoomIn" data-wow-duration="0.2s" data-wow-repeat></div>');
+  const box = page.locator('#stage .wow');
+  for (let i = 0; i < 2; i++) {
+    await box.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await expect(box).toHaveAttribute('data-wow-state', 'shown');
+    await page.locator('#stage').evaluate((stage) => stage.scrollTo(0, 0));
+    await expect(box).toHaveAttribute('data-wow-state', 'waiting');
+  }
+  await page.check('[name=scrub]');
+  await expect(page.locator('[name=repeat]')).toBeDisabled();
+  await expect(page.locator('#snippet')).not.toContainText('repeat');
+  expect(errors).toEqual([]);
+});
+
 test('the demo adds tiles, and lists every animation', async ({ page }) => {
   await open(page);
   const tiles = page.locator('#mosaic .tile');

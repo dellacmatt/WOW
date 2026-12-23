@@ -14,7 +14,7 @@ Reveal CSS animations as you scroll down a page.
 - No dependencies. The animations are included.
 - Picks up elements added to the page later.
 - Works with keyboards and screen readers, and respects reduced motion.
-- About 2.8 KB of JavaScript, compressed. React, Vue and Svelte helpers are included.
+- About 3 KB of JavaScript, compressed. React, Vue and Svelte helpers are included.
 
 ## Install
 
@@ -77,6 +77,14 @@ The guide is also in the npm package, as `node_modules/wowjs/llms.txt`.
 | Turn | `flipInX` `flipInY` `rotateIn` `rollIn` `lightSpeedIn` `jackInTheBox` |
 | Attention | `bounce` `flash` `pulse` `rubberBand` `shake` `swing` `tada` `wobble` `jello` `heartBeat` |
 
+An element with only the `wow` class uses `fadeIn` (version 2.5 and later). Choose another
+one for the whole page with the [option for it](#options), or `''` to show these elements without
+an animation:
+
+```javascript
+new WOW({ animation: 'fadeInUp' }).init();
+```
+
 Change all of them at once with two custom properties:
 
 ```css
@@ -135,6 +143,22 @@ lists and grids too. It adds 0.5 seconds at most. Change that with the
 This also works in a menu or dialog that is closed with `visibility: hidden`,
 `opacity: 0` or `display: none`. The elements wait until it opens.
 
+### Every time
+
+Elements animate once. Add `data-wow-repeat` to play the animation again each time the
+element comes back into view, from below or from above (version 2.5 and later):
+
+```html
+<section class="wow fadeInUp" data-wow-repeat>Hello</section>
+```
+
+Or do it for the whole page with `new WOW({ repeat: true }).init()`, and leave an element
+out with `data-wow-repeat="false"`.
+
+An element hides again once it is entirely off screen and its animation is over. It stays
+as it is while it has the focus, and for people who prefer reduced motion. The `callback`
+and the `wow` event run every time.
+
 ### Follow the scroll position
 
 Add `data-wow-scrub` to move the animation with the scroll position, forwards and
@@ -187,7 +211,8 @@ createApp(App).use(WowPlugin, { offset: 100 }).mount('#app');
 <article v-wow="{ animation: 'zoomIn', delay: '0.5s' }">World</article>
 ```
 
-The object takes `animation`, `duration`, `delay`, `offset`, `iteration` and `scrub`.
+The object takes `animation`, `duration`, `delay`, `offset`, `iteration`, `repeat`
+and `scrub`.
 
 Your editor suggests the names of the animations.
 
@@ -250,10 +275,12 @@ new WOW({ offset: 100, mobile: false }).init();
 | --- | --- | --- |
 | `boxClass` | `'wow'` | Class of the elements to reveal. `wow.css` only hides `.wow`, so [hide your own class](MIGRATING.md#remove-your-own-visibility-hidden) yourself |
 | `animateClass` | `'animated'` | Class that starts the animation |
+| `animation` | `'fadeIn'` | Animation of elements that do not name one. `''` shows them without an animation |
 | `offset` | `0` | Default distance from the bottom of the window, in pixels or such as `'20%'` |
 | `mobile` | `true` | Animate on mobile devices. When `false`, elements are shown right away |
 | `live` | `true` | Watch for elements added to the page later |
-| `callback` | `null` | Function called with each element when it is revealed |
+| `repeat` | `false` | Animate every time an element comes into view, instead of once |
+| `callback` | `null` | Function called with each element when it is revealed, every time with `repeat` |
 | `scrollContainer` | `null` | Scrolling element to follow instead of the window, or its selector |
 
 ## Methods

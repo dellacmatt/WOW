@@ -85,6 +85,15 @@ a better way. For your own `boxClass`, use:
 .my-box:not([data-wow-state]) { opacity: 0; }
 ```
 
+## Elements without an animation
+
+Since version 2.5, an element with only the `wow` class fades in. To show it without an
+animation, as before, for example because your own CSS or `callback` does the work:
+
+```javascript
+new WOW({ animation: '' }).init();
+```
+
 ## In JavaScript
 
 | Before | After |

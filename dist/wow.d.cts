@@ -3,13 +3,20 @@ export interface WOWOptions {
   boxClass?: string;
   /** Class, or classes, that start the animation. Default: `'animated'` */
   animateClass?: string;
+  /**
+   * Animation for elements without one: a name of `wow.css`, or the class of your own.
+   * `''` shows them without an animation. Default: `'fadeIn'`
+   */
+  animation?: WowAnimation | (string & {});
   /** Distance from the bottom of the window, in pixels or such as `'20%'`. Default: `0` */
   offset?: number | string;
   /** Animate on mobile devices. Default: `true` */
   mobile?: boolean;
   /** Watch for elements added to the page later. Default: `true` */
   live?: boolean;
-  /** Called with each element when it is revealed. */
+  /** Animate every time an element comes into view, instead of once. Default: `false` */
+  repeat?: boolean;
+  /** Called with each element when it is revealed, every time with `repeat`. */
   callback?: ((box: HTMLElement | SVGElement) => void) | null;
   /** Scrolling element to follow instead of the window, or its selector. */
   scrollContainer?: string | Element | null;

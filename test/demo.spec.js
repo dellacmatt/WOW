@@ -148,6 +148,16 @@ test('the playground staggers three elements', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the playground plays a second animation', async ({ page }) => {
+  const errors = await open(page, '?animation=zoomIn&then=tada&duration=0.2#playground', '.playground .wow');
+  await expect(page.locator('#snippet')).toHaveText('<div class="wow zoomIn" data-wow-duration="0.2s" data-wow-then="tada"></div>');
+  await expect(page.locator('#stage .wow')).toHaveCSS('animation-name', 'wow-tada');
+  await page.check('[name=scrub]');
+  await expect(page.locator('[name=then]')).toBeDisabled();
+  await expect(page.locator('#snippet')).not.toContainText('then');
+  expect(errors).toEqual([]);
+});
+
 test('the playground repeats when you scroll in it', async ({ page }) => {
   const errors = await open(page, '?animation=zoomIn&duration=0.2&repeat=1');
   await expect(page.locator('#snippet')).toHaveText('<div class="wow zoomIn" data-wow-duration="0.2s" data-wow-repeat></div>');

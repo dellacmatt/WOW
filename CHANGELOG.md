@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.1 (2026-12-23)
+
+### Added
+
+- `data-wow-then` plays more animations on the same element, one after the other, with an
+  optional wait and number of times, such as `tada 5s pulse 2`. `v-wow` takes `then` too.
+- A recipe for shorter delays on phones.
+
 ## 2.5.0 (2026-12-23)
 
 ### Added

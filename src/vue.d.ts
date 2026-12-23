@@ -15,6 +15,8 @@ export interface WowSettings {
   offset?: number | string;
   /** How often it plays: a number or `'infinite'`. */
   iteration?: number | string;
+  /** Animations that follow, with an optional wait and number of times, such as `'tada 5s pulse 2'`. */
+  then?: string;
   /** Play it every time the element comes into view. Default: the `repeat` option */
   repeat?: boolean;
   /** Follow the scroll position. */

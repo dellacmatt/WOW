@@ -20,7 +20,7 @@ useWow({ animation: 'my-own' });
 createApp({}).use(WowPlugin);
 createApp({}).use(WowPlugin, { offset: 100 });
 
-const settings: WowSettings[] = [{ animation: 'fadeInUp' }, { animation: 'my-own', repeat: true }];
+const settings: WowSettings[] = [{ animation: 'fadeInUp' }, { animation: 'my-own', repeat: true, then: 'tada 5s pulse 2' }];
 const animation: WowAnimation = 'heartBeat';
 // @ts-expect-error only the ones of wow.css
 const other: WowAnimation = 'fadeOut';

@@ -102,7 +102,7 @@ test('v-wow sets the animation, and survives a changing class', async ({ page })
     import { createApp, h, ref, resolveDirective, withDirectives } from 'vue';
     import { WowPlugin } from 'wowjs/vue';
     const active = ref(false);
-    const value = ref({ animation: 'zoomIn', delay: '10ms', offset: '10%', iteration: 1, repeat: false });
+    const value = ref({ animation: 'zoomIn', delay: '10ms', offset: '10%', iteration: 1, then: 'tada', repeat: false });
     window.change = () => { active.value = true; value.value = 'fadeInUp'; };
     const app = createApp({
       render() {
@@ -121,6 +121,7 @@ test('v-wow sets the animation, and survives a changing class', async ({ page })
   await expect(a).toHaveAttribute('data-wow-state', 'shown');
   await expect(a).toHaveAttribute('data-wow-offset', '10%');
   await expect(a).toHaveAttribute('data-wow-repeat', 'false');
+  await expect(a).toHaveAttribute('data-wow-then', 'tada');
   await expect(a).toHaveClass('wow zoomIn');
   await page.evaluate(() => window.change());
   await expect(a).toHaveClass('active wow fadeInUp');

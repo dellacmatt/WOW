@@ -1,4 +1,4 @@
-/*! WOW.js 2.5.0 | MIT | https://github.com/dellacmatt/WOW */
+/*! WOW.js 2.5.1 | MIT | https://github.com/dellacmatt/WOW */
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -25,7 +25,7 @@ __export(vue_exports, {
 });
 module.exports = __toCommonJS(vue_exports);
 var import_wowjs = require("wowjs");
-var SETTINGS = ["duration", "delay", "offset", "iteration", "repeat"];
+var SETTINGS = ["duration", "delay", "offset", "iteration", "then", "repeat"];
 function toProps(value, { boxClass, animation }) {
   const settings = typeof value === "object" ? { ...value } : { animation: value };
   const props = { class: `${boxClass ?? "wow"} ${settings.animation ?? animation ?? "fadeIn"}`.trim() };

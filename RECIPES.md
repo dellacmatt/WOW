@@ -104,7 +104,7 @@ check where it comes from.
 </script>
 ```
 
-It also runs with reduced motion, right away. With `data-wow-repeat` it runs every time. It
+With `data-wow-then` it runs after each animation. It also runs with reduced motion, right away. With `data-wow-repeat` it runs every time. It
 never does for an animation that is endless. To run code when the animation starts, listen
 to the `wow` event instead.
 
@@ -113,6 +113,36 @@ to the `wow` event instead.
 ```html
 <section class="wow zoomIn" data-wow-repeat>Scroll away, and come back</section>
 ```
+
+## Several animations on one element
+
+This one comes in, waits 2 seconds, and then keeps asking for attention:
+
+```html
+<a href="#sale" class="wow bounceIn" data-wow-then="2s pulse infinite" style="display: inline-block">Sale</a>
+```
+
+To play an animation several times with a pause in between, name it again:
+
+```html
+<h2 class="wow rubberBand" data-wow-then="3s rubberBand 3s rubberBand">Hello</h2>
+```
+
+## Shorter delays on phones
+
+The attributes for the time take a custom property, which can depend on the screen:
+
+```html
+<style>
+  :root { --later: 0.6s; }
+  @media (width < 600px) { :root { --later: 0.1s; } }
+</style>
+<p class="wow fadeInUp">First</p>
+<p class="wow fadeInUp" data-wow-delay="var(--later)">Second</p>
+```
+
+In the same place, `--wow-duration` changes how long all animations take, and
+`--wow-stagger-max` the longest wait of `data-wow-stagger`.
 
 ## A button that asks for attention
 

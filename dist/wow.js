@@ -1,4 +1,4 @@
-/*! WOW.js 2.5.1 | MIT | https://github.com/dellacmatt/WOW */
+/*! WOW.js 2.5.2 | MIT | https://github.com/dellacmatt/WOW */
 (() => {
   // src/wow.js
   var DEFAULTS = {
@@ -113,9 +113,12 @@
         this.#revealAtEnd();
       }
     };
-    #onFocus = ({ target }) => {
+    // On the document: Chrome lets the Tab key stop at SVG elements that listen for the focus.
+    #onFocus = ({ type, target }) => {
       for (let box = target; box; box = box.parentElement) {
-        if (this.#isWaiting(box)) {
+        if (type === "focusout") {
+          this.#repeat(box);
+        } else if (this.#isWaiting(box)) {
           this.show(box);
         }
       }
@@ -153,6 +156,7 @@
       this.#running = true;
       this.#destroyed = false;
       document.addEventListener("focusin", this.#onFocus);
+      document.addEventListener("focusout", this.#onFocus);
       addEventListener("scroll", this.#onScroll, true);
       addEventListener("resize", this.#onScroll);
       if (this.config.live && !this.#mutationObserver) {
@@ -193,6 +197,7 @@
       this.stop();
       this.#destroyed = true;
       document.removeEventListener("focusin", this.#onFocus);
+      document.removeEventListener("focusout", this.#onFocus);
       this.#mutationObserver?.disconnect();
       this.#mutationObserver = null;
       this.#pauseObserver?.disconnect();
@@ -514,7 +519,6 @@
       }
       box.addEventListener("animationend", this.#onEnd);
       box.addEventListener("animationcancel", this.#onEnd);
-      box.addEventListener("focusout", this.#onEnd);
       if (getComputedStyle(box).animationIterationCount.includes("infinite")) {
         this.#pauseOffScreen(box);
       }

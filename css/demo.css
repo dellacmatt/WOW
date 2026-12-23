@@ -47,9 +47,6 @@ body {
   .feed-wow:not([data-wow-state]) { opacity: 0; }
 }
 
-/* Chrome lets you focus SVG groups that listen for the focus. */
-svg g:focus { outline: none; box-shadow: none; }
-
 /* Rotate and scale SVG groups around themselves. */
 svg .wow { transform-box: fill-box; }
 

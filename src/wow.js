@@ -149,9 +149,12 @@ export class WOW {
       this.#revealAtEnd();
     }
   };
-  #onFocus = ({ target }) => {
+  // On the document: Chrome lets the Tab key stop at SVG elements that listen for the focus.
+  #onFocus = ({ type, target }) => {
     for (let box = target; box; box = box.parentElement) {
-      if (this.#isWaiting(box)) {
+      if (type === 'focusout') {
+        this.#repeat(box); // it may have left the screen while it had the focus
+      } else if (this.#isWaiting(box)) {
         this.show(box);
       }
     }
@@ -164,7 +167,7 @@ export class WOW {
       box.classList.remove(...this.#classes(box));
       box.removeEventListener('animationend', this.#onEnd);
     }
-    this.#repeat(box); // it may have left the screen while it played, or had the focus
+    this.#repeat(box); // it may have left the screen while it played
   };
 
   constructor(options = {}) {
@@ -194,6 +197,7 @@ export class WOW {
     this.#running = true;
     this.#destroyed = false;
     document.addEventListener('focusin', this.#onFocus);
+    document.addEventListener('focusout', this.#onFocus);
     addEventListener('scroll', this.#onScroll, true);
     addEventListener('resize', this.#onScroll);
 
@@ -237,6 +241,7 @@ export class WOW {
     this.stop();
     this.#destroyed = true;
     document.removeEventListener('focusin', this.#onFocus);
+    document.removeEventListener('focusout', this.#onFocus);
     this.#mutationObserver?.disconnect();
     this.#mutationObserver = null;
     this.#pauseObserver?.disconnect();
@@ -415,7 +420,7 @@ export class WOW {
     // A negative offset reveals before the box is on screen: do not hide it there.
     this.#observe(box, 'repeat', this.#margin(box).replace(/^-.*/, '0px'), true, (entries, observer) => {
       for (const { target, isIntersecting } of entries) {
-        // The animation may move the box off screen. #onEnd looks again, also after the focus.
+        // The animation may move the box off screen. #onEnd looks again, and #onFocus after the focus.
         if (!isIntersecting && !isPlaying(target) && !target.contains(document.activeElement)) {
           observer.unobserve(target);
           this.#shown.delete(target);
@@ -594,7 +599,6 @@ export class WOW {
 
     box.addEventListener('animationend', this.#onEnd);
     box.addEventListener('animationcancel', this.#onEnd);
-    box.addEventListener('focusout', this.#onEnd);
     if (getComputedStyle(box).animationIterationCount.includes('infinite')) {
       this.#pauseOffScreen(box);
     }

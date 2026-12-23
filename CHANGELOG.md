@@ -8,7 +8,9 @@
   optional wait and number of times, such as `tada 5s pulse 2`. `v-wow` takes `then` too.
 - A recipe for shorter delays on phones.
 
-## 2.5.0 (2026-12-23)
+## 2.5.0
+
+Not published on its own: these changes are part of 2.5.1.
 
 ### Added
 

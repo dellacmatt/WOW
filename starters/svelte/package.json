@@ -1,0 +1,17 @@
+{
+  "name": "wowjs-starter-svelte",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "svelte": "^5.46.4",
+    "wowjs": "^2.4.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.0.0",
+    "vite": "^8.0.0"
+  }
+}

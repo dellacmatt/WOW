@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "vue": "^3.5.0",
-    "wowjs": "^2.0.1"
+    "wowjs": "^2.2.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.0",

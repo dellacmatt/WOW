@@ -64,7 +64,7 @@ all('.word', goodbye).forEach((word) => {
 
 /* Doge thoughts around the letters: left, top, font size, depth, tilt, text */
 [
-  [9, 11, 34, 30, -8, 'such scroll'], [27, 13, 26, -20, 5, 'very animate'], [54, 9, 30, 44, -4, 'wow'],
+  [12, 11, 34, 30, -8, 'such scroll'], [27, 13, 26, -20, 5, 'very animate'], [54, 9, 30, 44, -4, 'wow'],
   [70, 13, 32, -34, 7, 'much reveal'], [90, 14, 24, 24, -6, 'so css'], [56, 69, 34, -18, 4, 'no jquery'],
   [36, 90, 30, 38, -5, 'how smooth'], [59, 82, 26, -40, -7, 'very small'], [76, 87, 32, 26, 6, 'so impress'],
 ].forEach(([left, top, size, depth, tilt, text], i) => {

@@ -1,4 +1,4 @@
-/*! WOW.js 2.5.1 | MIT | https://github.com/dellacmatt/WOW */
+/*! WOW.js 2.5.2 | MIT | https://github.com/dellacmatt/WOW */
 
 // src/svelte.js
 import { onMount } from "svelte";

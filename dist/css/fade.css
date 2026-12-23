@@ -1,2 +1,2 @@
-/*! WOW.js 2.5.1 | MIT | https://github.com/dellacmatt/WOW */
+/*! WOW.js 2.5.2 | MIT | https://github.com/dellacmatt/WOW */
 @keyframes wow-fade{0%{opacity:0;transform:translate(var(--wow-x, 0),var(--wow-y, 0))}}:where(.fadeIn,.fadeInUp,.fadeInDown,.fadeInLeft,.fadeInRight){animation-name:wow-fade}:where(.fadeInUp){--wow-y: var(--wow-distance, 48px)}:where(.fadeInDown){--wow-y: calc(var(--wow-distance, 48px) * -1)}:where(.fadeInLeft){--wow-x: calc(var(--wow-distance, 48px) * -1)}:where(.fadeInRight){--wow-x: var(--wow-distance, 48px)}@keyframes wow-blur{0%{opacity:0;filter:blur(24px)}}:where(.blurIn){animation-name:wow-blur}

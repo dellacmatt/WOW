@@ -97,6 +97,14 @@ test.describe('access', () => {
     await expect(page.locator('#a')).toHaveCSS('opacity', '1');
   });
 
+  test('does not make SVG groups stop the Tab key', async ({ page }) => {
+    await setup(page, '<svg width="100" height="100"><g id="a" class="wow fadeIn"><rect width="100" height="100" /></g></svg>');
+    await expectRevealed(page, ['a']);
+    // Chrome can focus SVG elements that listen for the focus themselves.
+    await page.locator('#a').evaluate((group) => group.focus());
+    expect(await page.evaluate(() => document.activeElement.id)).toBe('');
+  });
+
   test('shows everything when the script does not load, or too late', async ({ page }) => {
     await page.setContent(`
       <style>${await readFile(path('dist/wow.css'), 'utf8')} :root { --wow-failsafe: 600ms; }</style>

@@ -6,7 +6,7 @@
 
 Reveal CSS animations as you scroll down a page.
 
-[![The WOW.js demo page: shapes animate into view while scrolling](assets/demo.gif)](https://dellacmatt.github.io/WOW/)
+[![The WOW.js demo page: doges animate into view while scrolling](assets/demo.gif)](https://dellacmatt.github.io/WOW/)
 
 **[See the live demo](https://dellacmatt.github.io/WOW/)**
 

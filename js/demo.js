@@ -2,7 +2,12 @@ const byId = (id) => document.getElementById(id);
 const all = (selector, parent = document) => [...parent.querySelectorAll(selector)];
 const random = (list) => list[Math.floor(Math.random() * list.length)];
 
-const COLORS = ['var(--yellow)', 'var(--coral)', 'var(--white)', 'var(--ink)'];
+/* The colors, doges and words of the very first demo, from 2014. */
+const COLORS = ['var(--green)', 'var(--yellow)', 'var(--blue)', 'var(--pink)', 'var(--purple)'];
+const DOGES = ['sushi.gif', 'lion.jpg', 'rainbow.gif', 'flowers.jpg', 'many.gif', 'astronaut.gif', 'sleepy.gif',
+  'masked.gif', 'deal.gif', 'shades.gif', 'bread.jpg', 'puppy.gif', 'grumpy.gif'].map((file) => `assets/doge/${file}`);
+const WORDS = ['such easy', 'very JS', 'WOW', 'no jquery', 'many anims', 'aint joke', 'how small', '3 kB only', 'such scroll',
+  'reveal now', 'so impress', 'much CSS', 'very smooth'];
 const ENTRANCES = ['zoomIn', 'flipInY', 'rotateIn', 'bounceIn', 'flipInX', 'rollIn'];
 const ATTENTION = ['bounce', 'rubberBand', 'shake', 'swing', 'tada', 'wobble', 'jello', 'heartBeat'];
 
@@ -57,21 +62,36 @@ all('.word', goodbye).forEach((word) => {
   }));
 });
 
-/* Confetti around the letters: left, top, size, depth, shape */
+/* Doge thoughts around the letters: left, top, font size, depth, tilt, text */
 [
-  [4, 14, 64, 30, 'dot'], [17, 10, 36, -20, 'wedge'], [33, 13, 52, 44, 'quarter'], [47, 8, 30, -34, 'dot'],
-  [58, 15, 44, 24, 'ring'], [71, 9, 58, -26, 'wedge'], [86, 16, 40, 38, 'dot'], [95, 34, 70, -18, 'quarter'],
-  [1, 42, 44, -40, 'ring'], [2, 66, 56, 26, 'wedge'], [52, 70, 42, -30, 'dot'], [54, 88, 64, 34, 'quarter'],
-  [63, 76, 34, -22, 'wedge'], [66, 90, 48, 28, 'ring'], [93, 62, 52, -36, 'dot'], [83, 74, 34, 46, 'quarter'],
-].forEach(([left, top, size, depth, shape], i) => {
+  [9, 11, 34, 30, -8, 'such scroll'], [27, 13, 26, -20, 5, 'very animate'], [54, 9, 30, 44, -4, 'wow'],
+  [70, 13, 32, -34, 7, 'much reveal'], [90, 14, 24, 24, -6, 'so css'], [56, 69, 34, -18, 4, 'no jquery'],
+  [36, 90, 30, 38, -5, 'how smooth'], [59, 82, 26, -40, -7, 'very small'], [76, 87, 32, 26, 6, 'so impress'],
+].forEach(([left, top, size, depth, tilt, text], i) => {
   const piece = document.createElement('div');
-  const from = `bounceIn${top < 30 ? 'Down' : top > 70 ? 'Up' : left < 50 ? 'Left' : 'Right'}`;
-  piece.style.cssText = `left: ${left}%; top: ${top}%; --size: clamp(16px, ${size / 13}vw, ${size}px);
-    --depth: ${depth}; --color: ${COLORS[i % COLORS.length]}; --pace: ${3 + (i % 5)}s`;
-  piece.className = shape;
-  piece.innerHTML = `<div class="wow ${from}" style="position: static" data-wow-delay="${0.4 + i * 0.05}s"><i></i></div>`;
-  byId('confetti').append(piece);
+  const from = `bounceIn${top < 30 ? 'Down' : 'Up'}`;
+  piece.style.cssText = `left: ${left}%; top: ${top}%; rotate: ${tilt}deg; font-size: clamp(16px, ${size / 13}vw, ${size}px);
+    --depth: ${depth}; color: ${COLORS[(i * 2) % COLORS.length]}; --pace: ${3 + (i % 5)}s`;
+  piece.innerHTML = `<div class="wow ${from}" data-wow-delay="${0.4 + i * 0.08}s"><i>${text}</i></div>`;
+  byId('thoughts').append(piece);
 });
+
+/* Hide the thoughts that would cover something else in a window of this size. */
+function makeRoom() {
+  if (scrollY) return; // the hero is moving
+  const taken = all('.bar a, .bar strong, .letter, .lede, .install, .hero-buttons').map((element) => element.getBoundingClientRect());
+  for (const piece of byId('thoughts').children) {
+    piece.style.display = '';
+    const box = piece.getBoundingClientRect();
+    const covers = box.right > innerWidth || taken.some((other) => (
+      box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top
+    ));
+    if (covers) piece.style.display = 'none';
+  }
+}
+makeRoom();
+addEventListener('resize', makeRoom);
+document.fonts.ready.then(makeRoom);
 
 /* Eyes that follow the pointer */
 addEventListener('pointermove', ({ clientX, clientY }) => {
@@ -90,11 +110,12 @@ addEventListener('pointermove', ({ clientX, clientY }) => {
 
 all('.letter').forEach((letter) => letter.addEventListener('click', () => poke(letter)));
 
-/* Dominoes */
+/* Dominoes, each with a doge on top */
 for (let i = 0; i < 22; i++) {
   const domino = document.createElement('i');
   domino.className = 'wow stand-up';
-  domino.style.cssText = `--i: ${i}; --color: ${['var(--blue)', 'var(--coral)', 'var(--yellow)', 'var(--ink)'][i % 4]}`;
+  domino.style.cssText = `--i: ${i}; --color: ${COLORS[i % COLORS.length]}`;
+  domino.style.setProperty('--doge', `url("${new URL(DOGES[1 + (i * 5) % 12], document.baseURI)}")`);
   byId('dominoes').append(domino);
 }
 
@@ -115,7 +136,18 @@ function addTiles(total) {
   for (let i = start; i < start + total; i++) {
     const row = Math.floor(i / 8);
     const tile = document.createElement('div');
-    tile.className = `tile tile--${(i * 7 + row * 3) % 10} wow ${ENTRANCES[(i * 5 + row) % ENTRANCES.length]}`;
+    tile.className = `tile wow ${ENTRANCES[(i * 5 + row) % ENTRANCES.length]}`;
+    // Doges and words take turns, like on a chessboard.
+    if ((i + row) % 2) {
+      tile.classList.add('tile--word');
+      tile.textContent = WORDS[(i >> 1) % WORDS.length];
+      tile.style.background = COLORS[(i * 3 + row) % COLORS.length];
+    } else {
+      const doge = document.createElement('img');
+      doge.src = DOGES[(i >> 1) % DOGES.length];
+      doge.alt = '';
+      tile.append(doge);
+    }
     tile.dataset.wowDelay = `${((i - start) % 8) * 0.07}s`;
     mosaic.append(tile);
   }
@@ -207,7 +239,7 @@ function fullExample() {
   <style>
     body { margin: 0; padding-bottom: 60vh; font: 24px/1.5 sans-serif; text-align: center; overflow-x: clip; }
     p { height: 120vh; margin: 0; padding-top: 40vh; box-sizing: border-box; }
-    .wow { width: 200px; margin: 0 auto 24px; padding: 80px 0; background: #ffe11a; }
+    .wow { width: 200px; margin: 0 auto 24px; padding: 80px 0; background: #ffcc35; border-radius: 50%; }
   </style>
 </head>
 <body>
@@ -248,17 +280,17 @@ const feed = byId('feed');
 for (let i = 0; i < 14; i++) {
   const row = document.createElement('div');
   row.className = `feed-row feed-wow ${['bounceInLeft', 'bounceInRight', 'flipInX', 'lightSpeedIn'][i % 4]}`;
-  row.textContent = i + 1;
+  row.textContent = `${i + 1} ${['wow', 'such wow', 'very wow', 'many wow', 'so wow'][i % 5]}`;
   feed.append(row);
 }
 new WOW({ boxClass: 'feed-wow', scrollContainer: feed, offset: 30, callback: count }).init();
 
 /* You were told not to press it */
-const WARNINGS = ['Do not press', 'I said no', 'Stop it', 'Why?!', 'Fine. Again.'];
+const WARNINGS = ['Do not press', 'I said no', 'Such rebel', 'Very why', 'Fine. Wow.'];
 let presses = 0;
 byId('panic').addEventListener('click', () => {
   byId('panic').textContent = WARNINGS[++presses % WARNINGS.length];
-  const targets = all('.word, .footer-line .word > span, main p, pre, button, .tile, .slabs i, .dominoes i, .feed-row, .play-box, .footer-links p, .counter')
+  const targets = all('.word, .footer-line .word > span, main p, pre, button, .tile, .slabs div, .dominoes i, .feed-row, .play-box, .footer-links p, .counter')
     .filter((element) => element.dataset.wowState !== 'waiting');
   for (const element of targets) {
     if (element.hasAttribute('data-wow-scrub')) continue;

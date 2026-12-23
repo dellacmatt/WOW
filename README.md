@@ -49,8 +49,9 @@ Then add the `wow` class and the name of an animation:
 ```
 
 Or start from a template on StackBlitz: [plain HTML](https://stackblitz.com/github/dellacmatt/WOW/tree/main/starters/html),
-[React](https://stackblitz.com/github/dellacmatt/WOW/tree/main/starters/react) or
-[Vue](https://stackblitz.com/github/dellacmatt/WOW/tree/main/starters/vue). The [recipes](RECIPES.md) have
+[React](https://stackblitz.com/github/dellacmatt/WOW/tree/main/starters/react),
+[Vue](https://stackblitz.com/github/dellacmatt/WOW/tree/main/starters/vue) or
+[Svelte](https://stackblitz.com/github/dellacmatt/WOW/tree/main/starters/svelte). The [recipes](RECIPES.md) have
 complete examples to copy.
 
 ### With an AI assistant

@@ -15,6 +15,15 @@ export interface WOWOptions {
   scrollContainer?: string | Element | null;
 }
 
+/** The animations in `wow.css`. */
+export type WowAnimation =
+  | 'fadeIn' | 'fadeInUp' | 'fadeInDown' | 'fadeInLeft' | 'fadeInRight' | 'blurIn'
+  | 'slideInUp' | 'slideInDown' | 'slideInLeft' | 'slideInRight'
+  | 'zoomIn' | 'zoomInUp' | 'zoomInDown' | 'zoomInLeft' | 'zoomInRight'
+  | 'bounceIn' | 'bounceInUp' | 'bounceInDown' | 'bounceInLeft' | 'bounceInRight'
+  | 'flipInX' | 'flipInY' | 'rotateIn' | 'rollIn' | 'lightSpeedIn' | 'jackInTheBox'
+  | 'bounce' | 'flash' | 'pulse' | 'rubberBand' | 'shake' | 'swing' | 'tada' | 'wobble' | 'jello' | 'heartBeat';
+
 export declare class WOW {
   constructor(options?: WOWOptions);
   readonly config: Required<WOWOptions>;

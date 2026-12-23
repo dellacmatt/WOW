@@ -1,9 +1,12 @@
 import type { ObjectDirective, Plugin } from 'vue';
-import type { WOWOptions } from 'wowjs';
+import type { WowAnimation, WOWOptions } from 'wowjs';
+
+/** One of the animations in `wow.css`, or the class of your own. */
+type AnimationName = WowAnimation | (string & {}); // still suggests the names
 
 export interface WowSettings {
   /** Name of the animation. Default: `'fadeIn'` */
-  animation?: string;
+  animation?: AnimationName;
   /** How long it takes, such as `'2s'`. */
   duration?: string;
   /** Time to wait before it starts, such as `'0.5s'`. */
@@ -21,7 +24,7 @@ export declare const WowPlugin: Plugin<[options?: WOWOptions]>;
 
 declare module 'vue' {
   interface GlobalDirectives {
-    vWow: ObjectDirective<HTMLElement | SVGElement, string | WowSettings | undefined>;
+    vWow: ObjectDirective<HTMLElement | SVGElement, AnimationName | WowSettings | undefined>;
   }
 }
 

@@ -1,8 +1,9 @@
 // Checked by the TypeScript compiler, never run.
 import { createApp } from 'vue';
-import WOW, { type WOWOptions } from 'wowjs';
+import WOW, { type WowAnimation, type WOWOptions } from 'wowjs';
 import { useWow } from 'wowjs/react';
-import { WowPlugin } from 'wowjs/vue';
+import { useWow as useWowInSvelte } from 'wowjs/svelte';
+import { WowPlugin, type WowSettings } from 'wowjs/vue';
 
 const options: WOWOptions = { offset: '20%', callback: (box) => box.classList.add('seen') };
 const wow: WOW = new WOW(options).init();
@@ -13,8 +14,14 @@ document.querySelector('svg')!.addEventListener('wow', (event) => event satisfie
 
 useWow();
 useWow({ offset: 100 });
+useWowInSvelte({ offset: 100 });
 createApp({}).use(WowPlugin);
 createApp({}).use(WowPlugin, { offset: 100 });
+
+const settings: WowSettings[] = [{ animation: 'fadeInUp' }, { animation: 'my-own' }];
+const animation: WowAnimation = 'heartBeat';
+// @ts-expect-error only the ones of wow.css
+const other: WowAnimation = 'fadeOut';
 
 // @ts-expect-error unknown options are refused
 new WOW({ ofset: 100 });

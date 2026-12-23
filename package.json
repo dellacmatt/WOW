@@ -1,6 +1,6 @@
 {
   "name": "wowjs",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Reveal CSS animations as you scroll down a page. No dependencies.",
   "keywords": [
     "scroll",
@@ -61,6 +61,10 @@
         "default": "./dist/vue.cjs"
       }
     },
+    "./svelte": {
+      "types": "./dist/svelte.d.mts",
+      "default": "./dist/svelte.mjs"
+    },
     "./wow.css": "./dist/wow.css",
     "./dist/*": "./dist/*",
     "./package.json": "./package.json",
@@ -85,10 +89,14 @@
   },
   "peerDependencies": {
     "react": ">=16.8",
+    "svelte": ">=4",
     "vue": ">=3.2"
   },
   "peerDependenciesMeta": {
     "react": {
+      "optional": true
+    },
+    "svelte": {
       "optional": true
     },
     "vue": {
@@ -100,6 +108,8 @@
     "esbuild": "^0.28.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "svelte": "^5.63.0",
+    "terser": "^5.51.4",
     "typescript": "^7.0.2",
     "vue": "^3.5.47"
   }

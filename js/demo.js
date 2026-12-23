@@ -85,7 +85,7 @@ document.querySelector('.portal').addEventListener('click', () => {
 });
 
 /* Dominoes, each with a doge on top */
-for (let i = 0; i < 22; i++) {
+for (let i = 0; i < 17; i++) {
   const domino = document.createElement('i');
   domino.className = 'wow stand-up';
   domino.style.cssText = `--i: ${i}; --color: ${COLORS[i % COLORS.length]}`;
@@ -115,7 +115,10 @@ function addTiles(total) {
     if ((i + row) % 2) {
       tile.classList.add('tile--word');
       tile.textContent = WORDS[(i >> 1) % WORDS.length];
-      tile.style.background = COLORS[(i * 3 + row) % COLORS.length];
+      const color = COLORS[(i * 3 + row) % COLORS.length];
+      tile.style.background = color;
+      // White is only readable on the darker ones.
+      if (/pink|purple/.test(color)) tile.style.color = 'var(--white)';
     } else {
       const doge = document.createElement('img');
       doge.src = DOGES[(i >> 1) % DOGES.length];

@@ -97,7 +97,7 @@ Much of what you remember is about version 1. Follow these rules instead:
       <div class="act-text">
         <h2>Such sideways, very slide</h2>
         <p>The first class marks the element, the second one picks the animation.</p>
-        <pre><code>&lt;div class="wow slideInRight"&gt;</code></pre>
+        <pre><code>&lt;div class="wow <b>slideInRight</b>"&gt;</code></pre>
       </div>
       <div class="act-stage slabs" data-wow-stagger="0.1s" aria-hidden="true">
         <div class="wow slideInRight"><img src="assets/doge/rainbow.gif" alt="">such easy</div>
@@ -117,7 +117,7 @@ Much of what you remember is about version 1. Follow these rules instead:
       <div class="act-text">
         <h2>Very queue, so patient</h2>
         <p>Tell the parent how long to wait between two elements. This animation is our own: any CSS keyframes work.</p>
-        <pre><code>&lt;div data-wow-stagger="0.08s"&gt;
+        <pre><code>&lt;div <b>data-wow-stagger="0.08s"</b>&gt;
   &lt;i class="wow stand-up"&gt;&lt;/i&gt;
   &lt;i class="wow stand-up"&gt;&lt;/i&gt;</code></pre>
       </div>
@@ -129,10 +129,12 @@ Much of what you remember is about version 1. Follow these rules instead:
         <h2>Never stop, wow</h2>
         <p>Set how long it takes and how often it repeats. Do not stare at doge for too long.</p>
         <pre><code>&lt;div class="wow pulse"
-     data-wow-duration="1.2s"
-     data-wow-iteration="infinite"&gt;</code></pre>
+     <b>data-wow-duration="1.2s"
+     data-wow-iteration="infinite"</b>&gt;</code></pre>
       </div>
       <div class="act-stage hypno" aria-hidden="true">
+        <span class="sticker" style="left: 2%; top: 12%; rotate: -10deg; color: var(--pink)"><span class="wow bounceIn" data-wow-delay=".5s">very dizzy</span></span>
+        <span class="sticker" style="right: 5%; bottom: 9%; rotate: 7deg; color: var(--purple)"><span class="wow bounceIn" data-wow-delay=".8s">so round</span></span>
         <i class="wow pulse" data-wow-duration="1.2s" data-wow-iteration="infinite"></i>
         <i class="wow pulse" data-wow-duration="1.2s" data-wow-iteration="infinite" data-wow-delay=".12s"></i>
         <i class="wow pulse" data-wow-duration="1.2s" data-wow-iteration="infinite" data-wow-delay=".24s"></i>
@@ -146,9 +148,10 @@ Much of what you remember is about version 1. Follow these rules instead:
         <h2>Such shy, make wait</h2>
         <p>With an offset, nothing happens until the element is well inside of the window. Keep scrolling, it's shy.</p>
         <pre><code>&lt;div class="wow slideInUp"
-     data-wow-offset="250"&gt;</code></pre>
+     <b>data-wow-offset="250"</b>&gt;</code></pre>
       </div>
       <div class="act-stage hideout" aria-hidden="true">
+        <span class="sticker" style="left: 6%; top: 26%; rotate: -8deg; color: var(--pink)"><span class="wow bounceIn" data-wow-delay="1.6s">pls no look</span></span>
         <div class="face wow slideInUp" data-wow-offset="250" data-wow-duration="1.6s">
           <svg viewBox="0 0 400 400">
             <clipPath id="face"><circle cx="200" cy="200" r="196"/></clipPath>
@@ -166,9 +169,9 @@ Much of what you remember is about version 1. Follow these rules instead:
         <h2>Much scroll, so roll</h2>
         <p>Scroll up and down: the doges roll with you. It's all CSS, and browsers without support for it play the animation once.</p>
         <pre><code>&lt;div class="wow roll-across"
-     data-wow-scrub&gt;</code></pre>
+     <b>data-wow-scrub</b>&gt;</code></pre>
       </div>
-      <div class="road" aria-hidden="true"><div class="wheel wow roll-across" data-wow-scrub><img src="assets/doge/many.gif" alt=""></div></div>
+      <div class="road" aria-hidden="true"><span class="sticker" style="left: 12%; top: 12%; rotate: -7deg; color: var(--purple)"><span class="wow bounceIn" data-wow-delay=".5s">wheeeee</span></span><div class="wheel wow roll-across" data-wow-scrub><img src="assets/doge/many.gif" alt=""></div></div>
     </section>
 
     <section class="act act--ink act--tall act--space">
@@ -176,15 +179,16 @@ Much of what you remember is about version 1. Follow these rules instead:
         <h2>To the moon, wow</h2>
         <p>Any keyframes can follow the scroll. This doge only gets there if you do.</p>
         <pre><code>&lt;img class="wow to-the-moon"
-     data-wow-scrub&gt;</code></pre>
+     <b>data-wow-scrub</b>&gt;</code></pre>
       </div>
       <div class="sky" aria-hidden="true">
         <div class="moon"><img src="assets/doge/grumpy.gif" alt=""></div>
+        <span class="sticker" style="right: 5%; top: 8%; rotate: 9deg; color: var(--pink)"><span class="wow tada" data-wow-delay=".8s">no.</span></span>
         <div class="astronaut wow to-the-moon" data-wow-scrub><img src="assets/doge/astronaut.gif" alt=""></div>
       </div>
     </section>
 
-    <section class="mosaic-section">
+    <section class="card mosaic-section">
       <div class="wrap">
         <h2>Many doge, all at once</h2>
         <p>Every doge has its own animation and delay. They were added by a script after the page loaded, and WOW.js noticed. Click one and see what happens.</p>
@@ -201,7 +205,7 @@ Much of what you remember is about version 1. Follow these rules instead:
       <div class="act-text">
         <h2>Very menu, much hungry</h2>
         <p>What is inside of a closed menu waits, and makes its entrance when the menu opens.</p>
-        <pre><code>&lt;ul data-wow-stagger="0.08s"&gt;
+        <pre><code>&lt;ul <b>data-wow-stagger="0.08s"</b>&gt;
   &lt;li class="wow flipInX"&gt;Sushi&lt;/li&gt;</code></pre>
       </div>
       <div class="act-stage diner">
@@ -216,7 +220,7 @@ Much of what you remember is about version 1. Follow these rules instead:
       </div>
     </section>
 
-    <section class="playground" id="playground">
+    <section class="card playground" id="playground">
       <div class="wrap">
         <h2>Try it, such easy</h2>
         <p class="less-motion">Your device asks for less motion, so WOW.js skips the animations.</p>
@@ -323,13 +327,13 @@ Much of what you remember is about version 1. Follow these rules instead:
       </div>
     </section>
 
-    <section class="container-section">
+    <section class="card container-section">
       <div class="wrap container-grid">
         <div>
           <h2>Such scroll, inside scroll</h2>
           <p>Point WOW.js at any scrolling element and it follows that one instead of the window.</p>
           <pre><code>new WOW({
-  scrollContainer: '#feed'
+  <b>scrollContainer: '#feed'</b>
 }).init();</code></pre>
         </div>
         <div id="feed" class="feed" tabindex="0" role="region" aria-label="Scrolling container example"></div>
@@ -337,16 +341,19 @@ Much of what you remember is about version 1. Follow these rules instead:
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="wrap">
-      <img class="footer-doge wow jackInTheBox" src="assets/doge/shades.gif" width="200" height="200" alt="" aria-hidden="true">
-      <p class="footer-line" id="goodbye">Go make something wow.</p>
-      <button type="button" class="panic" id="panic">Do not press</button>
-      <div class="footer-links">
-        <p><a href="https://github.com/dellacmatt/WOW">Read the docs on GitHub</a></p>
-        <p>Use it with <a href="examples/react.html">React</a> or <a href="examples/vue.html">Vue</a></p>
-        <p>Made by <a href="https://dellac.io">Matt Dellac</a>, <a href="https://x.com/MattDellac">@MattDellac</a></p>
-      </div>
+  <footer class="card footer">
+    <div class="footer-doge" aria-hidden="true">
+      <span class="rays"></span>
+      <img class="wow jackInTheBox" src="assets/doge/shades.gif" width="200" height="200" alt="">
+      <span class="sticker" style="right: 78%; top: 18%; rotate: -9deg; color: var(--pink)"><span class="wow bounceIn" data-wow-delay=".5s">so proud</span></span>
+      <span class="sticker" style="left: 80%; top: 52%; rotate: 8deg; color: var(--blue)"><span class="wow bounceIn" data-wow-delay=".8s">much thanks</span></span>
+    </div>
+    <p class="footer-line" id="goodbye">Go make something wow.</p>
+    <button type="button" class="panic" id="panic">Do not press</button>
+    <div class="footer-links">
+      <p><a href="https://github.com/dellacmatt/WOW">Read the docs on GitHub</a></p>
+      <p>Use it with <a href="examples/react.html">React</a> or <a href="examples/vue.html">Vue</a></p>
+      <p>Made by <a href="https://dellac.io">Matt Dellac</a>, <a href="https://x.com/MattDellac">@MattDellac</a></p>
     </div>
   </footer>
 

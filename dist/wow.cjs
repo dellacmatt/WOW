@@ -130,11 +130,8 @@ var WOW = class {
       }
     }
   };
-  #onEnd = ({ type, target: box, currentTarget, pseudoElement }) => {
-    if (box !== currentTarget || pseudoElement) {
-      return;
-    }
-    if (type === "animationend") {
+  #onEnd = ({ type, target, currentTarget: box, pseudoElement }) => {
+    if (type === "animationend" && target === box && !pseudoElement) {
       box.classList.remove(...this.#classes(box));
       box.removeEventListener("animationend", this.#onEnd);
     }
@@ -474,6 +471,7 @@ var WOW = class {
     }
     box.addEventListener("animationend", this.#onEnd);
     box.addEventListener("animationcancel", this.#onEnd);
+    box.addEventListener("focusout", this.#onEnd);
     if (getComputedStyle(box).animationIterationCount.includes("infinite")) {
       this.#pauseOffScreen(box);
     }

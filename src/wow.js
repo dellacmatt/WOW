@@ -141,16 +141,13 @@ export class WOW {
     }
   };
 
-  #onEnd = ({ type, target: box, currentTarget, pseudoElement }) => {
+  #onEnd = ({ type, target, currentTarget: box, pseudoElement }) => {
     // Animation events bubble: ignore the ones from inside of the box.
-    if (box !== currentTarget || pseudoElement) {
-      return;
-    }
-    if (type === 'animationend') {
+    if (type === 'animationend' && target === box && !pseudoElement) {
       box.classList.remove(...this.#classes(box));
       box.removeEventListener('animationend', this.#onEnd);
     }
-    this.#repeat(box); // it may have left the screen in the meantime
+    this.#repeat(box); // it may have left the screen while it played, or had the focus
   };
 
   constructor(options = {}) {
@@ -400,7 +397,7 @@ export class WOW {
     // A negative offset reveals before the box is on screen: do not hide it there.
     this.#observe(box, 'repeat', this.#margin(box).replace(/^-.*/, '0px'), true, (entries, observer) => {
       for (const { target, isIntersecting } of entries) {
-        // The animation may move the box off screen: #onEnd looks again.
+        // The animation may move the box off screen. #onEnd looks again, also after the focus.
         if (!isIntersecting && !isPlaying(target) && !target.contains(document.activeElement)) {
           observer.unobserve(target);
           this.#shown.delete(target);
@@ -526,6 +523,7 @@ export class WOW {
 
     box.addEventListener('animationend', this.#onEnd);
     box.addEventListener('animationcancel', this.#onEnd);
+    box.addEventListener('focusout', this.#onEnd);
     if (getComputedStyle(box).animationIterationCount.includes('infinite')) {
       this.#pauseOffScreen(box);
     }

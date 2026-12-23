@@ -904,10 +904,13 @@ test.describe('data-wow-repeat', () => {
   });
 
   test('stays shown with the focus, and with reduced motion', async ({ page }) => {
-    await setup(page, `${box('a', 'data-wow-repeat tabindex="0"')}${END}`);
-    await page.locator('#a').focus();
+    await setup(page, `<div id="a" class="wow fadeIn" data-wow-repeat data-wow-duration="50ms"><button>A</button></div>${END}`);
+    await expect(page.locator('#a')).not.toHaveClass(/animated/); // the end of the animation
+    await page.locator('button').focus();
     await scrollTo(page, '#end');
     await state(page, '#a', 'shown');
+    await page.locator('button').blur();
+    await state(page, '#a', 'waiting');
 
     await page.goto('about:blank');
     await page.emulateMedia({ reducedMotion: 'reduce' });
